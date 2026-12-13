@@ -1,0 +1,14 @@
+.env*
+.venv/
+__pycache__/
+build/
+*.bin
+*.elf
+*.log
+*.key
+*.pem
+*.p12
+*.gpg
+*.asc
+.gnupg/
+private/

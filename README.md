@@ -1,0 +1,25 @@
+# Hardware Keys
+
+Can a low-cost ESP32-S3 sign a document, decrypt a file and authenticate SSH through standard Linux tools after a cold boot? This lab tracks each test from source selection to evidence on the device.
+
+[Delivery board](https://github.com/users/cortezbuilds/projects/2/views/2) · [Roadmap](docs/roadmap.md) · [Lab guide](https://github.com/cortezbuilds/hardware-keys/wiki) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+## Current evidence
+
+On the original image, Linux found both native USB interfaces. Standard CCID accepted a ten-byte slot-status request but timed out after three seconds. WebCCID answered. The [upstream report](https://github.com/polhenarejos/pico-openpgp/issues/57) and [SDK patch](https://github.com/polhenarejos/pico-keys-sdk/pull/43) explain how replies reached the wrong endpoint.
+
+The first experiment pairs the following revisions. The combination still needs a clean build and hardware validation. No firmware binaries or production credentials are distributed here.
+
+| Component | Candidate |
+| --- | --- |
+| Pico OpenPGP | [9b232765dc32859ff5ba59856aa13562be18e51c](https://github.com/polhenarejos/pico-openpgp/tree/9b232765dc32859ff5ba59856aa13562be18e51c) |
+| Pico Keys SDK | [c9a722795cc8ded53738fd5a7d2a854c4d2d7e48](https://github.com/polhenarejos/pico-keys-sdk/tree/c9a722795cc8ded53738fd5a7d2a854c4d2d7e48) |
+| ESP-IDF | v5.5, matching the upstream ESP32 build workflow |
+
+The OpenPGP revision pins SDK a2f0a51. A recursive submodule update can restore that older revision. Verify the SDK checkout and ancestry of 44f657c before building. If the combination fails, test the endpoint patch alone on the pinned SDK and report the change.
+
+## How to read the results
+
+Use the serial adapter for boot diagnostics and native USB for the smart-card path. Test raw CCID before handing the reader to PC/SC, then run GnuPG and SSH against disposable keys. Compare operations with the device present, absent and cold-booted. Start with [M01](https://github.com/cortezbuilds/hardware-keys/issues/1) and establish the isolation baseline in M17 before any change.
+
+Later work explores a shared CLI and desktop backend, PIV, FIDO2 and OATH. Protocol support does not establish physical tamper resistance. Do not rely on this experimental setup as the only way into an account.

@@ -1,0 +1,163 @@
+# Acceptance roadmap
+
+[Board](https://github.com/users/cortezbuilds/projects/2/views/2) · [Security boundaries](../SECURITY.md)
+
+## One fail-fast run
+
+Establish M17 isolation first. Run the required gates in order and stop at the first failure. A passing fixture cannot establish hardware behavior.
+
+### [M01 · Pin the ESP32-S3 build](https://github.com/cortezbuilds/hardware-keys/issues/1)
+
+**Medium** · Build twice from clean directories with ESP-IDF v5.5. Record source and SDK revisions, dependency versions, flash offsets and hashes. Explain differences. Verify SDK fix 44f657c is an ancestor.
+
+### [M02 · Identify the development board](https://github.com/cortezbuilds/hardware-keys/issues/2)
+
+**Easy** · Correlate serial reset with native USB re-enumeration. Confirm chip revision and flash size. Refuse ambiguous targets. Keep unique identifiers local.
+
+### [M03 · Inventory boot protections](https://github.com/cortezbuilds/hardware-keys/issues/3)
+
+**Medium** · Inspect protection flags read-only. Report only protection states. Stop on unexpected locks. Document automatic first-boot key initialization and the limits of flash erase.
+
+### [M04 · Install clean firmware](https://github.com/cortezbuilds/hardware-keys/issues/4)
+
+**Medium** · Use the approved disposable target only. Erase SPI flash once, write the M01 image at generated offsets and verify it. Check serial boot for reset loops.
+
+### [M05 · Check USB enumeration](https://github.com/cortezbuilds/hardware-keys/issues/5)
+
+**Easy** · Confirm standard CCID and WebCCID descriptors, endpoint types and stable enumeration after reconnection. Record USB errors separately.
+
+### [M06 · Regress upstream CCID issue 57](https://github.com/cortezbuilds/hardware-keys/issues/6)
+
+**Easy** · With PC/SC released, obtain ten consecutive standard GetSlotStatus responses within three seconds each. Validate sequence, length and status. Compare WebCCID. See https://github.com/polhenarejos/pico-openpgp/issues/57 and https://github.com/polhenarejos/pico-keys-sdk/pull/43.
+
+### [M07 · Select the OpenPGP application](https://github.com/cortezbuilds/hardware-keys/issues/7)
+
+**Easy** · Power on via standard CCID, validate ATR and require SELECT status 9000. Release USB handles even on failure.
+
+### [M08 · Verify PC/SC discovery](https://github.com/cortezbuilds/hardware-keys/issues/8)
+
+**Medium** · Install compatible CCID middleware and verify that PC/SC finds the reader and card after reconnection. Avoid broad USB permission changes.
+
+### [M09 · Verify GnuPG over PC/SC](https://github.com/cortezbuilds/hardware-keys/issues/9)
+
+**Medium** · Use an isolated home and agent. Repeat gpg --card-status via PC/SC three times and confirm the same test card without exposing its identifier.
+
+### [M10 · Check user and administrator PINs](https://github.com/cortezbuilds/hardware-keys/issues/10)
+
+**Medium** · Inspect retries first. Change both disposable PINs through local protected prompts and verify each. Stop on unexpected counters. Never guess or log a PIN.
+
+### [M11 · Generate disposable on-card keys](https://github.com/cortezbuilds/hardware-keys/issues/11)
+
+**Medium** · Create signing, encryption and authentication keys on the development card. Record algorithms and confirm there are no host private-key copies.
+
+### [M12 · Verify a detached signature](https://github.com/cortezbuilds/hardware-keys/issues/12)
+
+**Easy** · Sign a fixture on the token. Verify with a public-only keyring and reject a modified fixture.
+
+### [M13 · Round-trip encrypted data](https://github.com/cortezbuilds/hardware-keys/issues/13)
+
+**Easy** · Encrypt a binary fixture to the test key and decrypt on the token. Compare the output byte for byte.
+
+### [M14 · Authenticate a local SSH challenge](https://github.com/cortezbuilds/hardware-keys/issues/14)
+
+**Medium** · Use the isolated gpg-agent SSH socket and an ephemeral local challenge. Verify against the card public key with no fallback identity or remote account changes.
+
+### [M15 · Exclude software fallback](https://github.com/cortezbuilds/hardware-keys/issues/15)
+
+**Medium** · Clear the test session and remove the device. Confirm signing, decryption and SSH authentication fail. Reconnect and verify recovery.
+
+### [M16 · Test persistence after cold boot](https://github.com/cortezbuilds/hardware-keys/issues/16)
+
+**Medium** · Disconnect both power paths. Reconnect, compare all three public fingerprints locally and repeat M12 through M14.
+
+### [M17 · Audit host isolation](https://github.com/cortezbuilds/hardware-keys/issues/17)
+
+**Easy** · Establish an isolation baseline before M01. At completion verify existing keyrings, Git identity and SSH configuration are unchanged. Remove temporary agents and sensitive fixtures.
+
+## One optional milestone per iteration
+
+Keep a working OpenPGP reference device throughout. Reassess feasibility after each result.
+
+### [N01 · Sign Git commits and tags](https://github.com/cortezbuilds/hardware-keys/issues/18)
+
+**Easy** · Use the disposable OpenPGP identity in a temporary repository. Verify both signatures independently and leave global Git settings unchanged.
+
+### [N02 · Generate a device health report](https://github.com/cortezbuilds/hardware-keys/issues/19)
+
+**Easy** · Distinguish USB, CCID, PC/SC, applet and agent failures. Test redaction with synthetic sensitive fields and provide JSON output.
+
+### [N03 · Build a read-only desktop overview](https://github.com/cortezbuilds/hardware-keys/issues/20)
+
+**Medium** · Share a backend with the CLI. Show connection state, detected capabilities, retries and diagnostics. Test empty, disconnected and multiple-token states with fixtures.
+
+### [N04 · Validate button and LED behavior](https://github.com/cortezbuilds/hardware-keys/issues/21)
+
+**Medium** · Identify the board wiring. Test press, timeout and LED feedback across resets without changing boot protections.
+
+### [N05 · Verify touch policies](https://github.com/cortezbuilds/hardware-keys/issues/22)
+
+**Medium** · Test each supported operation with and without presence. Document unsupported policies and distinguish firmware enforcement from host prompts.
+
+### [N06 · Exercise PIV on a disposable slot](https://github.com/cortezbuilds/hardware-keys/issues/23)
+
+**Medium** · Generate a test key and certificate in a free PIV slot. Verify a challenge and rerun OpenPGP checks for isolation.
+
+### [N07 · Manage X.509 certificates](https://github.com/cortezbuilds/hardware-keys/issues/24)
+
+**Medium** · Test certificate import, export, chain validation and expiry reporting against a local test CA. Reject mismatched keys.
+
+### [N08 · Integrate OpenSC and PKCS#11](https://github.com/cortezbuilds/hardware-keys/issues/25)
+
+**Medium** · Enumerate the test slot, sign through PKCS#11 and verify externally. Confirm removal interrupts access.
+
+### [N09 · Add guided GUI provisioning](https://github.com/cortezbuilds/hardware-keys/issues/26)
+
+**Medium** · Require explicit target selection and show effects before changes. Use protected PIN prompts and test cancellation without logging secrets.
+
+### [N10 · Add firmware verification to the GUI](https://github.com/cortezbuilds/hardware-keys/issues/27)
+
+**Medium** · Show source, digest and target compatibility. Reject altered images and mismatched targets. Exercise a simulated install before a lab device.
+
+### [N11 · Rehearse backup-token recovery](https://github.com/cortezbuilds/hardware-keys/issues/28)
+
+**Medium** · Use separate test identities on two boards. Demonstrate enrollment, loss and recovery on a local service without exporting hardware-only secrets.
+
+### [N12 · Validate FIDO2 on a second board](https://github.com/cortezbuilds/hardware-keys/issues/29)
+
+**Hard** · Identify a separately approved disposable board and open firmware. Use libfido2 and a local WebAuthn relying party to register and authenticate with presence.
+
+### [N13 · Check resident passkeys in browsers](https://github.com/cortezbuilds/hardware-keys/issues/30)
+
+**Hard** · Create a discoverable test credential and authenticate without a username. Record browser support, user verification and deletion behavior.
+
+### [N14 · Evaluate OATH TOTP and HOTP](https://github.com/cortezbuilds/hardware-keys/issues/31)
+
+**Hard** · Check public test vectors, counter persistence and time handling. Document storage and provisioning risks before using real seeds.
+
+### [N15 · Test Linux desktop login integration](https://github.com/cortezbuilds/hardware-keys/issues/32)
+
+**Hard** · Use a disposable VM with recovery access. Verify success, removal and fallback without editing workstation PAM configuration.
+
+### [N16 · Assess combined OpenPGP, PIV and FIDO2](https://github.com/cortezbuilds/hardware-keys/issues/33)
+
+**Very hard** · Check source rights, USB endpoint budget, memory, persistence and isolation. Require simultaneous regression results or document blockers and a split-device design.
+
+### [N17 · Assess OATH in the combined image](https://github.com/cortezbuilds/hardware-keys/issues/34)
+
+**Very hard** · Extend the integration matrix with OATH. Check applet separation, reset boundaries and concurrent USB behavior. Record resource changes.
+
+### [N18 · Evaluate hybrid and post-quantum support](https://github.com/cortezbuilds/hardware-keys/issues/35)
+
+**Very hard** · Identify implemented algorithms and host support. Test interoperability, memory and latency on disposable data. Mark experimental results clearly.
+
+### [N19 · Design production hardening and verified updates](https://github.com/cortezbuilds/hardware-keys/issues/36)
+
+**Very hard** · Document physical threats, firmware authenticity, rollback, debug access, secure boot, flash encryption and recovery. Validate on a simulator first. Any irreversible action needs separate approval.
+
+### [N20 · Prototype a compact PCB and enclosure](https://github.com/cortezbuilds/hardware-keys/issues/37)
+
+**Very hard** · Specify USB, power, ESD, button, LED, thermal and mechanical constraints. Review schematics and fit before fabrication.
+
+### [N21 · Evaluate NFC hardware](https://github.com/cortezbuilds/hardware-keys/issues/38)
+
+**Very hard** · Compare suitable controllers, antenna constraints, power budget and protocol support. Document a prototype test plan and additional threat model.

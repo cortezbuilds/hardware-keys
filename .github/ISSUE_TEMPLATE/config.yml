@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/cortezbuilds/hardware-keys/security/advisories/new
+    about: Use a private advisory for suspected security defects.
