@@ -1,0 +1,229 @@
+"""Lead-only hardware operations for the disposable M09 home."""
+
+import hashlib
+import os
+from pathlib import Path
+import signal
+import subprocess as sp
+import sys
+import time
+
+from . import checks
+from .isolation import agent_socket, environment, private, require, stop_agent
+
+
+def attached(bus=Path("/sys/bus/usb/devices")):
+    native, bridge = [], []
+    for path in bus.iterdir():
+        if not (path / "idVendor").is_file():
+            continue
+        vidpid = tuple((path / field).read_text().strip().lower()
+                       for field in ("idVendor", "idProduct"))
+        if vidpid == ("2e8a", "10ff"):
+            serial = (path / "serial").read_text().strip()
+            native.append(hashlib.sha256(f"{path.name}/{serial}".encode()).hexdigest())
+        if vidpid == ("1a86", "55d3"):
+            bridge.append(path.name)
+    require(len(native) <= 1 and len(bridge) <= 1, "ambiguous-usb")
+    return native, bridge
+
+
+def wait_for(expected):
+    deadline = time.monotonic() + 180
+    while attached() != expected:
+        require(time.monotonic() < deadline, "usb-transition-timeout")
+        time.sleep(0.25)
+
+
+def generate(command, env):
+    """Use card generation only. PIN collection stays inside GnuPG pinentry."""
+    used = set()
+    created = False
+    with sp.Popen(command, env=env, cwd=env["GNUPGHOME"], stdin=sp.PIPE,
+                  stdout=sp.PIPE, stderr=sp.DEVNULL) as proc:
+        try:
+            signal.alarm(300)
+            for line in proc.stdout:
+                reply = checks.generation_reply(line, used)
+                if reply is not None:
+                    proc.stdin.write(reply)
+                    proc.stdin.flush()
+                if line.startswith(b"[GNUPG:] KEY_CREATED "):
+                    created = True
+            require(proc.wait(timeout=5) == 0 and created, "generation-failed")
+        finally:
+            signal.alarm(0)
+            if proc.poll() is None:
+                proc.kill()
+
+
+class Session:
+    def __init__(self, root, work):
+        self.home = root / "gnupg"
+        self.work = work
+        private(self.home, True)
+        binding = root / "m07-usb.sha256"
+        marker = self.home / "m09-card.sha256"
+        private(binding)
+        private(marker)
+        self.expected = marker.read_text().strip()
+        self.usb = attached()
+        require(self.usb[0] == [binding.read_text().strip()] and self.usb[1], "wrong-usb")
+        self.env = environment(self.home)
+        self.gpg = ["gpg", "--no-options", "--no-tty", "--auto-key-locate", "clear",
+                    "--no-auto-key-retrieve"]
+        self.fprs = checks.EMPTY
+
+    def call(self, cmd, data=b"", *, check=True):
+        return sp.run(cmd, input=data, capture_output=True, check=check, timeout=120,
+                      cwd=self.work, env=self.env)
+
+    def gpg_run(self, *args, data=b"", absent=False):
+        options = ["--pinentry-mode", "error"] if absent else []
+        return self.call([*self.gpg, "--batch", "--status-fd", "2", *options, *args],
+                         data, check=not absent)
+
+    def inspect(self, *, new=False):
+        from usb_checks.middleware import reader_name
+
+        require(attached() == self.usb, "usb-changed")
+        reader = reader_name()
+        require((self.home / "scdaemon.conf").read_text() ==
+                f"disable-ccid\nreader-port {reader}\n"
+                and (self.home / "gpg-agent.conf").read_text() == "enable-ssh-support\n",
+                "wrong-middleware-config")
+        status = self.gpg_run("--with-colons", "--card-status").stdout
+        aid, fprs = checks.card(status, reader, self.expected)
+        if new:
+            require(fprs != checks.EMPTY, "missing-card-keys")
+            self.fprs = fprs
+        require(fprs == self.fprs, "unexpected-card-keys")
+        return aid
+
+    def agent(self, command):
+        # Use stdin so the card identifier also stays out of argv.
+        out = self.call(["gpg-connect-agent"], (command + "\n").encode()).stdout.splitlines()
+        require(out and out[-1].split()[:1] == [b"OK"]
+                and not any(line.startswith(b"ERR") for line in out), "agent-rejected")
+
+    def pins(self):
+        self.inspect()
+        require(not list(self.home.glob("private-keys-v1.d/*")), "existing-local-keys")
+        # A partial PIN change cannot be repeated safely. Preserve the marker
+        # through a failure so re-running this command cannot resubmit a PIN.
+        with (self.home / "m10-started").open("x"):
+            pass
+        # Set the independent admin credential first, before any user PIN changes.
+        for role, number in (("admin", 3), ("user", 1)):
+            self.inspect()
+            print(f"Change the disposable {role} PIN in local pinentry.", file=sys.stderr)
+            self.agent(f"SCD PASSWD {number}")
+        for role, number in (("user", 1), ("admin", 3)):
+            stop_agent(self.home, self.env)
+            aid = self.inspect()
+            print(f"Verify the new {role} PIN in local pinentry.", file=sys.stderr)
+            self.agent("SCD CHECKPIN " + aid + ("[CHV3]" if number == 3 else ""))
+        self.inspect()
+        return {"retries": [3, 0, 3], "changed_and_verified": ["admin", "user"]}
+
+    def inventory(self, aid):
+        files = {f.name for f in (self.home / "private-keys-v1.d").iterdir()}
+        require(not list(self.home.rglob("*.gpg-backup")), "unexpected-backup")
+        data = self.gpg_run("--with-colons", "--with-keygrip", "--list-secret-keys").stdout
+        return checks.key_inventory(data, aid, self.fprs, files)
+
+    def provision(self):
+        self.inspect()
+        generate([*self.gpg, "--status-fd", "1", "--command-fd", "0",
+                  "--card-edit", "admin", "generate", "quit"], self.env)
+        algorithms = self.inventory(self.inspect(new=True))
+        pub = self.gpg_run("--export", self.fprs[0]).stdout
+        require(pub, "public-export-failed")
+        (self.work / "public.gpg").write_bytes(pub)
+        key = self.gpg_run("--export-ssh-key", self.fprs[2] + "!").stdout.split()
+        require(len(key) >= 2 and key[0].startswith((b"ssh-", b"ecdsa-")), "ssh-export-failed")
+        self.ssh_key = key[:2]
+        public = b" ".join(self.ssh_key) + b"\n"
+        (self.work / "challenge.pub").write_bytes(public)
+        (self.work / "allowed").write_bytes(b"lab " + public)
+        return {"card_slots": 3, "algorithms": algorithms, "local_secret_keys": 0}
+
+    def signature(self, absent=False):
+        data = os.urandom(64)
+        result = self.gpg_run("--local-user", self.fprs[0] + "!", "--detach-sign",
+                              "--output", "-", data=data, absent=absent)
+        if absent:
+            return checks.prove_rejection(result, "SIG_CREATED")
+        (self.work / "detached.sig").write_bytes(result.stdout)
+        verify = ["gpgv", "--homedir", str(self.work), "--keyring", str(self.work / "public.gpg"),
+                  "--status-fd", "1", "detached.sig", "-"]
+        ok = self.call(verify, data)
+        require(checks.statuses(ok.stdout, "VALIDSIG") == [self.fprs[0].encode()],
+                "wrong-signature")
+        bad = self.call(verify, data + b"x", check=False)
+        require(bad.returncode == 1 and checks.statuses(bad.stdout, "BADSIG")
+                and not checks.statuses(bad.stdout, "VALIDSIG"), "tamper-check-failed")
+        return {"public_only": True, "tamper_rejected": True}
+
+    def decrypt(self, absent=False):
+        if not absent:
+            self.data = bytes(range(256)) + os.urandom(64)
+            self.cipher = self.gpg_run("--trust-model", "always", "--recipient",
+                                       self.fprs[1] + "!", "--encrypt", "--output", "-",
+                                       data=self.data).stdout
+        result = self.gpg_run("--decrypt", data=self.cipher, absent=absent)
+        if absent:
+            return checks.prove_rejection(result, "DECRYPTION_OKAY")
+        require(result.stdout == self.data and
+                checks.statuses(result.stderr, "DECRYPTION_KEY") == [self.fprs[1].encode()],
+                "decryption-mismatch")
+        return {"matched_bytes": len(self.data)}
+
+    def challenge(self, absent=False):
+        sock = agent_socket(self.home, self.env)
+        require(sock.is_socket() and sock.stat().st_uid == os.getuid(), "ssh-agent-unavailable")
+        self.env["SSH_AUTH_SOCK"] = str(sock)
+        keys = self.call(["ssh-add", "-L"], check=False)
+        if absent:
+            require(keys.returncode == 1 and b"no identities" in keys.stdout + keys.stderr,
+                    "identity-still-offered")
+        else:
+            require(keys.returncode == 0 and
+                    [s.split()[:2] for s in keys.stdout.splitlines()] == [self.ssh_key],
+                    "wrong-ssh-identity")
+        nonce = os.urandom(64)
+        signed = self.call(["ssh-keygen", "-Y", "sign", "-n", "hardware-keys",
+                            "-f", "challenge.pub"], nonce, check=not absent)
+        if absent:
+            require(signed.returncode > 0 and not signed.stdout, "ssh-fallback")
+            return
+        (self.work / "challenge.sig").write_bytes(signed.stdout)
+        self.call(["ssh-keygen", "-Y", "verify", "-I", "lab", "-n", "hardware-keys",
+                   "-f", "allowed", "-s", "challenge.sig"], nonce)
+        return {"local_challenge_verified": True, "agent_identities": 1}
+
+    def cycle(self, cold):
+        stop_agent(self.home, self.env)
+        print("Disconnect both board cables." if cold else "Remove only native USB.",
+              file=sys.stderr, flush=True)
+        off = ([], [] if cold else self.usb[1])
+        wait_for(off)
+        if cold:
+            time.sleep(3)
+            require(attached() == off, "power-restored-early")
+        else:
+            self.call(["gpgconf", "--launch", "gpg-agent"])
+            for operation in (self.signature, self.decrypt, self.challenge):
+                require(attached() == off, "unexpected-reconnect")
+                operation(absent=True)
+            stop_agent(self.home, self.env)
+        print("Reconnect to the same ports.", file=sys.stderr, flush=True)
+        wait_for(self.usb)
+        time.sleep(2)
+        self.inventory(self.inspect())
+        for operation in (self.signature, self.decrypt, self.challenge):
+            self.inspect()
+            operation()
+        return {"matched_fingerprints": 3, "recovered_operations": 3,
+                "both_usb_paths_absent": True} if cold else {
+                    "absent_operations_rejected": 3, "recovered_operations": 3}
