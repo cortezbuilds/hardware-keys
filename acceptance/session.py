@@ -3,13 +3,30 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess as sp
 import sys
+import termios
 import time
+import tty
 
 from . import checks
-from .isolation import agent_socket, environment, private, require, stop_agent
+from .isolation import Stop, agent_socket, environment, private, require, stop_agent
+
+
+M09_AGENT = b"enable-ssh-support\n"
+PRIVATE_AGENT = M09_AGENT + b"no-allow-external-cache\n"
+QT = Path("/usr/bin/pinentry-qt")
+QT_AGENT = PRIVATE_AGENT + b"pinentry-program /usr/bin/pinentry-qt\n"
+CONFIRM = "GET_CONFIRMATION Hardware+Keys+local+prompt+test.+Choose+OK+to+continue.+No+PIN+needed."
+
+
+def exact_config(path, expected):
+    info = path.lstat()
+    require(path.is_file() and not path.is_symlink() and info.st_uid == os.getuid()
+            and info.st_nlink == 1 and not info.st_mode & 0o022 and path.read_bytes() == expected,
+            "wrong-middleware-config")
 
 
 def attached(bus=Path("/sys/bus/usb/devices")):
@@ -58,7 +75,11 @@ def generate(command, env):
 
 
 class Session:
-    def __init__(self, root, work):
+    def __init__(self, root, work, *, pinentry_qt=False, step=False):
+        self.step = step
+        self.pinentry_qt = pinentry_qt
+        self.agent_config = M09_AGENT
+        require(not step or os.isatty(0), "step-needs-terminal")
         self.home = root / "gnupg"
         self.work = work
         private(self.home, True)
@@ -74,6 +95,42 @@ class Session:
                     "--no-auto-key-retrieve"]
         self.fprs = checks.EMPTY
 
+    def ready(self, message):
+        if not self.step:
+            return
+        require(os.isatty(0), "step-needs-terminal")
+        original = termios.tcgetattr(0)
+        try:
+            # One non-echoed keystroke. Discard pasted input and never record it.
+            tty.setcbreak(0)
+            print(f"{message} Press Enter only when ready. Never type a PIN here.",
+                  file=sys.stderr, flush=True)
+            require(os.read(0, 1) in (b"\n", b"\r"), "step-canceled")
+        finally:
+            termios.tcsetattr(0, termios.TCSAFLUSH, original)
+
+    def prepare_pinentry(self):
+        config = self.home / "gpg-agent.conf"
+        exact_config(config, M09_AGENT)
+        if self.pinentry_qt:
+            helpers = [QT]
+        else:
+            bindir = Path(self.call(["gpgconf", "--list-dirs", "bindir"]).stdout.decode().strip())
+            require(bindir.is_absolute(), "invalid-gnupg-bindir")
+            helpers = [bindir / name for name in ("pinentry", "pinentry-basic")]
+        require(any(p.is_file() and os.access(p, os.X_OK) for p in helpers), "pinentry-unavailable")
+        stop_agent(self.home, self.env)
+        exact_config(config, M09_AGENT)
+        self.agent_config = QT_AGENT if self.pinentry_qt else PRIVATE_AGENT
+        pending = self.home / "gpg-agent.conf.new"
+        with pending.open("xb") as output:
+            os.fchmod(output.fileno(), 0o600)
+            output.write(self.agent_config)
+        pending.replace(config)
+        exact_config(config, self.agent_config)
+        self.ready("Open the non-secret prompt check.")
+        self.agent(CONFIRM)
+
     def call(self, cmd, data=b"", *, check=True):
         return sp.run(cmd, input=data, capture_output=True, check=check, timeout=120,
                       cwd=self.work, env=self.env)
@@ -88,10 +145,9 @@ class Session:
 
         require(attached() == self.usb, "usb-changed")
         reader = reader_name()
-        require((self.home / "scdaemon.conf").read_text() ==
-                f"disable-ccid\nreader-port {reader}\n"
-                and (self.home / "gpg-agent.conf").read_text() == "enable-ssh-support\n",
-                "wrong-middleware-config")
+        exact_config(self.home / "scdaemon.conf",
+                     f"disable-ccid\nreader-port {reader}\n".encode("ascii"))
+        exact_config(self.home / "gpg-agent.conf", self.agent_config)
         status = self.gpg_run("--with-colons", "--card-status").stdout
         aid, fprs = checks.card(status, reader, self.expected)
         if new:
@@ -102,27 +158,49 @@ class Session:
 
     def agent(self, command):
         # Use stdin so the card identifier also stays out of argv.
-        out = self.call(["gpg-connect-agent"], (command + "\n").encode()).stdout.splitlines()
-        require(out and out[-1].split()[:1] == [b"OK"]
-                and not any(line.startswith(b"ERR") for line in out), "agent-rejected")
+        result = self.call(["gpg-connect-agent"], (command + "\n").encode(), check=False)
+        out = result.stdout.splitlines()
+        for line in out:
+            if line.startswith(b"ERR"):
+                # The low 16 bits hold a libgpg-error code. Discard all free text.
+                match = re.match(rb"ERR ([0-9]{1,10})\b", line)
+                code = int(match[1]) & 0xFFFF if match else None
+                reasons = {62: "agent-timeout", 85: "pinentry-unavailable",
+                           87: "bad-pin", 99: "agent-canceled", 112: "card-absent",
+                           130: "pin-blocked", 198: "agent-canceled"}
+                raise Stop(reasons.get(code, "agent-rejected"))
+        require(result.returncode == 0 and out and out[-1].split()[:1] == [b"OK"],
+                "agent-response-failed")
 
     def pins(self):
+        self.pin_step = "preflight"
+        marker = self.home / "m10-started"
+        require(not os.path.lexists(marker), "pin-stage-already-started")
         self.inspect()
         require(not list(self.home.glob("private-keys-v1.d/*")), "existing-local-keys")
-        # A partial PIN change cannot be repeated safely. Preserve the marker
-        # through a failure so re-running this command cannot resubmit a PIN.
-        with (self.home / "m10-started").open("x"):
-            pass
+        self.pin_step = "prompt-check"
+        self.prepare_pinentry()
         # Set the independent admin credential first, before any user PIN changes.
         for role, number in (("admin", 3), ("user", 1)):
+            self.pin_step = f"before-change-{role}"
+            self.ready(f"Change the disposable {role} PIN in local pinentry.")
             self.inspect()
+            # Claim the one attempt only after the prompt test and operator readiness.
+            if number == 3:
+                with marker.open("x"):
+                    pass
+            self.pin_step = f"change-{role}"
             print(f"Change the disposable {role} PIN in local pinentry.", file=sys.stderr)
             self.agent(f"SCD PASSWD {number}")
         for role, number in (("user", 1), ("admin", 3)):
+            self.pin_step = f"before-verify-{role}"
+            self.ready(f"Verify the disposable {role} PIN in local pinentry.")
             stop_agent(self.home, self.env)
             aid = self.inspect()
+            self.pin_step = f"verify-{role}"
             print(f"Verify the new {role} PIN in local pinentry.", file=sys.stderr)
             self.agent("SCD CHECKPIN " + aid + ("[CHV3]" if number == 3 else ""))
+        self.pin_step = "postflight"
         self.inspect()
         return {"retries": [3, 0, 3], "changed_and_verified": ["admin", "user"]}
 
@@ -133,6 +211,7 @@ class Session:
         return checks.key_inventory(data, aid, self.fprs, files)
 
     def provision(self):
+        self.ready("Generate three disposable keys on the card.")
         self.inspect()
         generate([*self.gpg, "--status-fd", "1", "--command-fd", "0",
                   "--card-edit", "admin", "generate", "quit"], self.env)
@@ -204,6 +283,8 @@ class Session:
 
     def cycle(self, cold):
         stop_agent(self.home, self.env)
+        self.ready("Prepare to disconnect both power paths for a cold boot." if cold
+                   else "Prepare to disconnect native USB only.")
         print("Disconnect both board cables." if cold else "Remove only native USB.",
               file=sys.stderr, flush=True)
         off = ([], [] if cold else self.usb[1])
@@ -211,19 +292,28 @@ class Session:
         if cold:
             time.sleep(3)
             require(attached() == off, "power-restored-early")
+            if self.step:
+                self.ready("Confirm both cables are disconnected and the board has no power.")
+            else:
+                self.agent("GET_CONFIRMATION Confirm+both+USB+cables+are+disconnected+"
+                           "and+the+board+has+no+power.")
+                stop_agent(self.home, self.env)
+            require(attached() == off, "power-restored-early")
         else:
             self.call(["gpgconf", "--launch", "gpg-agent"])
             for operation in (self.signature, self.decrypt, self.challenge):
                 require(attached() == off, "unexpected-reconnect")
                 operation(absent=True)
             stop_agent(self.home, self.env)
+        self.ready("Prepare to reconnect the board to the same ports.")
         print("Reconnect to the same ports.", file=sys.stderr, flush=True)
         wait_for(self.usb)
         time.sleep(2)
         self.inventory(self.inspect())
         for operation in (self.signature, self.decrypt, self.challenge):
+            self.ready("Repeat the next cryptographic check on the reconnected board.")
             self.inspect()
             operation()
         return {"matched_fingerprints": 3, "recovered_operations": 3,
-                "both_usb_paths_absent": True} if cold else {
+                "both_usb_paths_absent": True, "power_off_confirmed": True} if cold else {
                     "absent_operations_rejected": 3, "recovered_operations": 3}

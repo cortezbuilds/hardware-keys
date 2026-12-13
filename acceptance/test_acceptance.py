@@ -13,7 +13,8 @@ from unittest.mock import Mock, patch
 from acceptance import checks, isolation
 from acceptance.__main__ import main
 from acceptance.isolation import Stop
-from acceptance.session import Session, attached
+from acceptance.session import (CONFIRM, M09_AGENT, PRIVATE_AGENT, QT_AGENT, Session,
+                                attached, exact_config)
 
 READER = "Pico Key Test"
 AID = "D276000124010304FFFE" + "ABCD1234" + "0000"
@@ -50,10 +51,100 @@ class Boundaries(unittest.TestCase):
         self.session.home = self.root
         self.session.work = self.root
         self.session.env = {}
+        self.session.step = False
+        self.session.pinentry_qt = False
+        self.session.agent_config = M09_AGENT
+        self.session.prepare_pinentry = Mock()
         self.session.fprs = FPRS
         self.session.call = Mock()
         self.session.gpg_run = Mock()
         self.session.inspect = Mock(return_value=AID)
+
+    def test_qt_prompt_before_marker_and_exact_config(self):
+        del self.session.prepare_pinentry
+        self.session.pinentry_qt = True
+        config = self.root / "gpg-agent.conf"
+        config.write_bytes(M09_AGENT)
+        self.session.call.return_value = result(1, b"ERR 99 canceled")
+        with patch("acceptance.session.stop_agent") as stop, \
+                patch("acceptance.session.QT") as helper, \
+                patch("acceptance.session.os.access", return_value=True):
+            stop.side_effect = lambda *_: self.assertEqual(config.read_bytes(), M09_AGENT)
+            with self.assertRaisesRegex(Stop, "agent-canceled"):
+                self.session.pins()
+            helper.is_file.assert_called_once()
+            stop.assert_called_once_with(self.root, self.session.env)
+        self.assertEqual(config.read_bytes(), QT_AGENT)
+        self.assertIn(b"no-allow-external-cache\npinentry-program /usr/bin/pinentry-qt\n", QT_AGENT)
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        self.session.call.assert_called_once_with(["gpg-connect-agent"], (CONFIRM + "\n").encode(),
+                                                  check=False)
+        self.assertFalse((self.root / "m10-started").exists())
+        config.write_bytes(QT_AGENT + b"pinentry-program elsewhere\n")
+        with self.assertRaisesRegex(Stop, "wrong-middleware-config"):
+            exact_config(config, QT_AGENT)
+
+    def test_wrong_config_missing_helper_and_previous_attempt_stop_early(self):
+        del self.session.prepare_pinentry
+        config = self.root / "gpg-agent.conf"
+        config.write_bytes(M09_AGENT + b"debug-all\n")
+        with patch("acceptance.session.stop_agent") as stop:
+            with self.assertRaisesRegex(Stop, "wrong-middleware-config"):
+                self.session.pins()
+            config.write_bytes(M09_AGENT)
+            self.session.call.return_value = result(out=str(self.root).encode())
+            with self.assertRaisesRegex(Stop, "pinentry-unavailable"):
+                self.session.pins()
+            self.session.call.assert_called_once_with(["gpgconf", "--list-dirs", "bindir"])
+            self.assertFalse((self.root / "m10-started").exists())
+            (self.root / "m10-started").touch()
+            with self.assertRaisesRegex(Stop, "pin-stage-already-started"):
+                self.session.pins()
+            self.session.call.assert_called_once()
+            stop.assert_not_called()
+        self.assertEqual(config.read_bytes(), M09_AGENT)
+
+    def test_default_helper_and_confirmation_precede_changes(self):
+        del self.session.prepare_pinentry
+        config = self.root / "gpg-agent.conf"
+        config.write_bytes(M09_AGENT)
+        (self.root / "pinentry").touch(mode=0o700)
+        self.session.call.side_effect = [result(out=str(self.root).encode())] + [result(out=b"OK")] * 5
+        self.session.ready = Mock()
+        with patch("acceptance.session.stop_agent"), redirect_stderr(io.StringIO()):
+            self.session.pins()
+        self.assertEqual(config.read_bytes(), PRIVATE_AGENT)
+        self.assertEqual(self.session.ready.call_count, 5)
+        self.assertEqual(self.session.call.call_args_list[1].args[1], (CONFIRM + "\n").encode())
+        self.assertEqual(self.session.call.call_args_list[2].args[1], b"SCD PASSWD 3\n")
+
+    def test_step_rejects_text_without_echo_and_restores_terminal(self):
+        self.session.step = True
+        stream = io.StringIO()
+        with patch("acceptance.session.os.isatty", return_value=True), \
+                patch("acceptance.session.tty.setcbreak"), patch("acceptance.session.termios") as tty, \
+                patch("acceptance.session.os.read", side_effect=[b"\n", b"X"]), redirect_stderr(stream):
+            self.session.ready("Ready")
+            with self.assertRaisesRegex(Stop, "step-canceled"):
+                self.session.ready("Ready")
+            self.assertEqual(tty.tcsetattr.call_count, 2)
+        self.assertNotIn("X", stream.getvalue())
+        with patch("acceptance.session.os.isatty", return_value=False), \
+                self.assertRaisesRegex(Stop, "step-needs-terminal"):
+            self.session.ready("Ready")
+
+    def test_cold_restart_cannot_skip_acknowledgment(self):
+        self.session.usb = (["device"], ["bridge"])
+        self.session.step = True
+        self.session.ready = Mock(side_effect=[None, Stop("step-canceled")])
+        with patch("acceptance.session.stop_agent"), patch("acceptance.session.time.sleep"), \
+                patch("acceptance.session.wait_for") as wait, \
+                patch("acceptance.session.attached", return_value=([], [])), \
+                redirect_stderr(io.StringIO()), self.assertRaisesRegex(Stop, "step-canceled"):
+            self.session.cycle(cold=True)
+        wait.assert_called_once_with(([], []))
+        self.assertIn("no power", self.session.ready.call_args.args[0])
+        self.session.inspect.assert_not_called()
 
     def test_require_matched_fresh_card(self):
         self.assertEqual(checks.card(status(), READER, DIGEST), (AID, checks.EMPTY))
@@ -75,7 +166,7 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(self.session.call.call_count, 1)
         self.assertEqual(self.session.call.call_args.args[1], b"SCD PASSWD 3\n")
 
-        with self.assertRaises(FileExistsError):
+        with self.assertRaisesRegex(Stop, "pin-stage-already-started"):
             self.session.pins()
         self.assertEqual(self.session.call.call_count, 1)
 
@@ -212,16 +303,58 @@ class Boundaries(unittest.TestCase):
     def test_recovery_performs_all_three_operations(self):
         self.session.usb = (["device"], ["bridge"])
         self.session.inventory = Mock()
+        self.session.call.return_value = result(out=b"OK")
         ops = (Mock(), Mock(), Mock())
         self.session.signature, self.session.decrypt, self.session.challenge = ops
         with patch("acceptance.session.stop_agent"), patch("acceptance.session.time.sleep"), \
                 patch("acceptance.session.wait_for"), \
-                patch("acceptance.session.attached", side_effect=[([], ["bridge"])] * 3 + [([], [])]), \
+                patch("acceptance.session.attached", side_effect=[([], ["bridge"])] * 3 + [([], [])] * 2), \
                 redirect_stderr(io.StringIO()):
             self.session.cycle(cold=False)
             self.session.cycle(cold=True)
         for op in ops:
             self.assertEqual([call.kwargs for call in op.call_args_list], [{"absent": True}, {}, {}])
+
+    def test_agent_shutdown_waits_for_both_sockets_without_resending_kill(self):
+        agent = self.root / "S.gpg-agent"
+        ssh = self.root / "S.gpg-agent.ssh"
+        agent.touch()
+        ssh.touch()
+        pending = iter((agent, ssh))
+        with patch("acceptance.isolation.agent_socket", return_value=ssh), \
+                patch("acceptance.isolation.subprocess.run") as kill, \
+                patch("time.sleep", side_effect=lambda delay: next(pending).unlink()):
+            isolation.stop_agent(self.root, {})
+        kill.assert_called_once()
+        self.assertFalse(agent.exists() or ssh.exists())
+
+    def test_agent_shutdown_has_deadline_without_deleting_socket(self):
+        ssh = self.root / "S.gpg-agent.ssh"
+        ssh.touch()
+        with patch("acceptance.isolation.agent_socket", return_value=ssh), \
+                patch("acceptance.isolation.subprocess.run") as kill, \
+                patch("time.monotonic", side_effect=[0, 60]), \
+                self.assertRaisesRegex(Stop, "agent-still-running"):
+            isolation.stop_agent(self.root, {})
+        kill.assert_called_once()
+        self.assertTrue(ssh.exists())
+
+    def test_cleanup_failure_preserves_primary_error_and_pin_phase(self):
+        stream = io.StringIO()
+        self.session.call.return_value = result(1, b"ERR 67108963 " + AID.encode())
+        with patch("acceptance.__main__.isolation.validate", return_value="before"), \
+                patch("acceptance.__main__.isolation.current", return_value="before"), \
+                patch("acceptance.__main__.isolation.stop_agent",
+                      side_effect=Stop("agent-still-running")), \
+                patch("acceptance.__main__.Session", return_value=self.session), \
+                redirect_stdout(stream), redirect_stderr(io.StringIO()):
+            self.assertEqual(main("run", self.root), 1)
+        self.session.call.assert_called_once()
+        self.assertNotIn(AID, stream.getvalue())
+        record = json.loads(stream.getvalue())
+        self.assertEqual((record["gate"], record["status"]), ("M10", "fail"))
+        self.assertEqual(record["evidence"], {"reason": "agent-canceled", "phase": "change-admin",
+                                              "cleanup_error": "agent-still-running"})
 
     def test_cli_redacts_errors_and_stops(self):
         stream = io.StringIO()

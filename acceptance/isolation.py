@@ -7,6 +7,7 @@ from pathlib import Path
 import stat
 import subprocess
 import shutil
+import time
 
 
 class Stop(Exception):
@@ -106,8 +107,12 @@ def stop_agent(home, env):
     socket = agent_socket(home, env)
     subprocess.run(["gpgconf", "--kill", "all"], env=env, stdin=subprocess.DEVNULL,
                    capture_output=True, timeout=15, check=True)
-    require(not socket.exists() and not socket.with_name("S.gpg-agent").exists(),
-            "agent-still-running")
+    # KILLAGENT can return before the agent finishes removing its sockets.
+    # Wait only for this home. Never delete sockets or send a second signal.
+    deadline = time.monotonic() + 5
+    while socket.exists() or socket.with_name("S.gpg-agent").exists():
+        require(time.monotonic() < deadline, "agent-still-running")
+        time.sleep(0.05)
 
 
 def finish(root):

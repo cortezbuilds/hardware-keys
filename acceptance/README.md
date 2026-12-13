@@ -40,8 +40,23 @@ keys**. Know the current disposable PINs before starting. Never enter
 them in a shell, log or chat. Cancel on any unexpected prompt.
 
 ```sh
-python3 -B -m acceptance run "$lab"
+python3 -B -m acceptance run "$lab" --pinentry-qt --step
 ```
+
+`--pinentry-qt` selects only the executable `/usr/bin/pinentry-qt`.
+Omit it to use the GnuPG installation's own pinentry. Before changing
+a PIN the harness checks the M09 configuration and helper, stops the
+isolated agent and sets `no-allow-external-cache` in that private home.
+The first local dialog is a [non-secret confirmation](https://github.com/gpg/gnupg/blob/gnupg-2.5.24/agent/command.c#L2207-L2249).
+It must succeed before the single-use marker is created. If the dialog
+is missing or canceled, stop and inspect the configuration.
+
+With `--step`, use an interactive terminal. Press **Enter only** when
+ready for each operation. Each pause is untimed. The command or USB
+timeout starts after readiness. Other keys cancel the run. Enter PINs
+only in protected local pinentry. Without `--step`, ordinary operations
+proceed without terminal pauses. PIN prompts and the power-off confirmation
+still require the operator.
 
 * M10 requires the original USB binding, one approved reader, the same
   OpenPGP application, no prior keys, a zero signature count and exactly
@@ -65,8 +80,10 @@ python3 -B -m acceptance run "$lab"
   three operations and the reconnection prompt. Reconnect to the same port.
   Timeouts or unidentified GnuPG errors are inconclusive and stop the run.
 * At M16 remove **both** serial and native USB cables when prompted.
-  Confirm the board has no other power source. Leave both out until prompted,
-  then reconnect to the original ports. Linux must observe both paths absent
+  Confirm both are disconnected and the board has no other power source.
+  Acknowledge this by pressing Enter in step mode or accepting the local
+  confirmation otherwise. Leave both out until prompted, then reconnect
+  to the original ports. Linux must observe both paths absent
   together. After both reconnections all three fingerprints must match and
   M12–M14 must work again.
 
@@ -82,7 +99,9 @@ python3 -B -m acceptance finish "$lab"
 
 Stdout contains JSON lines with gate, mode, status and sanitized evidence.
 M17's baseline and cleanup records are separate. Do not publish files from
-the lab directory. If any gate fails, retain its result, stop and investigate.
+the lab directory. On failure, retain the first error and any separate
+`cleanup_error`, stop and investigate. A shutdown timeout cannot establish
+the outcome of an earlier PIN operation.
 The PIN stage creates a single-use marker before its first change. After a
 partial change or failed generation, inspect the card and retry counters
 locally under the lead's supervision. Never rerun provisioning, erase the
