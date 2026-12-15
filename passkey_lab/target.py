@@ -7,11 +7,12 @@ from pathlib import Path
 import re
 import stat
 
+from device_profiles import FIDO, Profile, valid_devnum, valid_port
+
 
 BUS = Path("/sys/bus/usb/devices")
 HIDRAW = Path("/sys/class/hidraw")
-# TinyUSB TUD_HID_REPORT_DESC_FIDO_U2F(64), without a report ID.
-REPORT = bytes.fromhex("06d0f10901a1010920150026ff007508954081020921150026ff00750895409102c0")
+REPORT = FIDO.adapter.report
 
 
 class TargetError(Exception):
@@ -30,7 +31,7 @@ def _node(path):
 
 
 def _snapshot(port, path):
-    _require(re.fullmatch(r"[1-9][0-9]*-[1-9][0-9]*(?:\.[1-9][0-9]*)*", port)
+    _require(valid_port(port)
              and re.fullmatch(r"/dev/hidraw(?:0|[1-9][0-9]*)", path), "selection")
     candidates = []
     for usb in BUS.iterdir():
@@ -38,14 +39,14 @@ def _snapshot(port, path):
             continue
         vendor = (usb / "idVendor").read_text().strip().lower()
         _require(vendor != "1050", "remove-signing-token")
-        if vendor == "2e8a" and (usb / "idProduct").read_text().strip().lower() == "10fe":
+        product = (usb / "idProduct").read_text().strip().lower()
+        if (vendor, product) == FIDO.adapter.usb.sysfs:
             candidates.append(usb.name)
     _require(candidates == [port], "usb-selection")
     board = (BUS / port).resolve(strict=True)
     serial = (board / "serial").read_text().strip()
     number = (board / "devnum").read_text().strip()
-    _require(re.fullmatch("[0-9a-fA-F]{16}", serial) and int(serial, 16)
-             and number.isdecimal() and 1 <= int(number) <= 127, "usb-identity")
+    _require(FIDO.adapter.valid_serial(serial) and valid_devnum(number), "usb-identity")
 
     node = Path(path)
     found = False
@@ -72,14 +73,17 @@ class Target:
     port: str
     path: str
     _binding: bytes
+    profile: Profile = FIDO
 
     @classmethod
-    def select(cls, port: str, path: str) -> "Target":
+    def select(cls, port: str, path: str, *, profile=FIDO) -> "Target":
+        _require(profile == FIDO and profile.supports("fido2"), "unsupported-profile")
         try:
-            return cls(port, path, _snapshot(port, path))
+            return cls(port, path, _snapshot(port, path), profile)
         except (OSError, ValueError, TypeError, RuntimeError):
             pass
         raise TargetError("unavailable")
 
     def guard(self, path: str) -> None:
-        _require(path == self.path and self.select(self.port, path) == self, "target-changed")
+        _require(path == self.path and self.select(self.port, path, profile=self.profile) == self,
+                 "target-changed")

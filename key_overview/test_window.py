@@ -17,7 +17,8 @@ from key_overview.window import Overview, LAYERS
 
 def fixture(error=None, layer="usb", card=None):
     if not error:
-        return {"evidence": dict.fromkeys(LAYERS, "pass"), "card": card or inventory(SAMPLE)}
+        return {"status": "pass", "evidence": dict.fromkeys(LAYERS, "pass"),
+                "card": card or inventory(SAMPLE)}
     index = list(LAYERS).index(layer)
     return {"evidence": dict(zip(LAYERS, ["pass"] * index + ["fail"] + ["skipped"] * (4-index))),
             "reason": error, "failed_layer": layer}
@@ -96,6 +97,16 @@ class OverviewTests(unittest.TestCase):
         self.wait()
         self.assertEqual(self.probe.call_count, 3)
         self.assertIn("Multiple", self.window.state.text())
+
+    def test_incomplete_or_failed_evidence_never_unlocks_guides(self):
+        self.attached.return_value = [("1-2", "7")]
+        for update in ({"evidence": {"usb": "pass"}}, {"status": "fail"}, {"status": None}):
+            self.refresh(fixture() | update)
+            self.assertNotIn("Connected", self.window.state.text())
+            self.assertFalse(self.window.firmware.isEnabled())
+            self.assertFalse(self.window.provision.isEnabled())
+            self.window.open_guide(False)
+            self.assertIsNone(self.window.guide)
 
     def test_idle_close_stops_topology_watch(self):
         self.assertTrue(self.window.timer.isActive())

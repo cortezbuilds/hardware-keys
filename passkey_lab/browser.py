@@ -9,6 +9,8 @@ from threading import Thread
 from fido2.ctap2 import ClientPin, CredentialManagement, Ctap2
 from fido2.hid import CtapHidDevice, linux
 
+from device_profiles import FIDO, UsbId
+
 from .__main__ import pin
 from .resident import check_store
 from .rp import LocalServer, require
@@ -22,13 +24,13 @@ def store(target, ask, lab=None, *, delete=False):
 
     guard()
     descriptor = linux.get_descriptor(target.path)
-    require((descriptor.vid, descriptor.pid) == (0x2E8A, 0x10FE))
+    require(UsbId(descriptor.vid, descriptor.pid) == FIDO.adapter.usb)
     guard()
     with CtapHidDevice(descriptor, linux.open_connection(descriptor)) as device:
         ctap = Ctap2(device)
         require(ctap.info.options.get("clientPin") and ctap.info.options.get("credMgmt"))
         client = ClientPin(ctap)
-        require(client.get_pin_retries()[0] == 8)
+        require(client.get_pin_retries()[0] == FIDO.adapter.pin_retries)
         guard()
         value = ask()
         try:
@@ -40,7 +42,7 @@ def store(target, ask, lab=None, *, delete=False):
         guard()
         manager = CredentialManagement(ctap, client.protocol, token)
         result = check_store(manager, lab, delete=delete, guard=guard)
-        require(client.get_pin_retries()[0] == 8)
+        require(client.get_pin_retries()[0] == FIDO.adapter.pin_retries)
     guard()
     return result
 

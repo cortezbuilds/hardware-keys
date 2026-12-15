@@ -1,0 +1,88 @@
+# Third-party sources and notices
+
+## Phase A ESP32-S3 build probe
+
+The [component definition](../firmware/esp32s3/main/CMakeLists.txt) selects
+`src/apdu.c` and `src/common.c` from CanoKey Core alongside the local port
+and probe. It targets command and length parsing. It excludes applet
+implementations, USB transports, CanoKey crypto primitives and filesystem
+implementations. Each revision below links to its upstream license.
+
+| Input | Upstream terms and use |
+| --- | --- |
+| [CanoKey Core e8a919b3](https://github.com/canokeys/canokey-core/blob/e8a919b3ccc92316ea5bff0e29797d8593e7e032/LICENSE) | Apache-2.0 for the selected C files and the CTAPHID declaration header. |
+| [CanoKey Crypto 265d668d](https://github.com/canokeys/canokey-crypto/blob/265d668d59105586a7c683f4412a4d262a7812be/LICENSE) | Apache-2.0 at the root. Only algorithm and type headers enter the probe. Other files carry their own terms, including the unused [MIT-licensed rand.h](https://github.com/canokeys/canokey-crypto/blob/265d668d59105586a7c683f4412a4d262a7812be/include/rand.h). |
+| [littlefs 6cb4e865](https://github.com/littlefs-project/littlefs/blob/6cb4e86540eca0d9ba62500a298385c9d863c8be/LICENSE.md) | BSD-3-Clause. `common.h` includes `fs.h`, which pulls in `lfs.h` and `lfs_util.h`. |
+| [TinyCBOR 6442e749](https://github.com/intel/tinycbor/blob/6442e749ca811e24afad1551338a45c75e09808f/LICENSE) | MIT. Pinned by Core, unused by this probe. |
+| [ESP-IDF v5.5 · 8c750b08](https://github.com/espressif/esp-idf/blob/8c750b088c7cd857d079c0eeb495da199b359461/LICENSE) | Apache-2.0 for Espressif's original code. Check [component notices](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32s3/COPYRIGHT.html), including FreeRTOS and Xtensa headers (MIT) and [Newlib](https://github.com/espressif/esp-idf/blob/8c750b088c7cd857d079c0eeb495da199b359461/components/newlib/COPYING.NEWLIB) (multiple notices). |
+
+Seven files under [`interfaces/USB/core`](https://github.com/canokeys/canokey-core/blob/e8a919b3ccc92316ea5bff0e29797d8593e7e032/interfaces/USB/core/inc/usbd_core.h)
+cite the MCD-ST Liberty SW License Agreement V2. The probe includes
+`interfaces/USB/class/ctaphid/ctaphid.h` outside that directory. This
+inventory establishes no right to reuse the ST stack on an ESP32-S3.
+
+### Nested revisions outside the probe
+
+CanoKey Crypto pins [TF-PSA-Crypto 0ef26791](https://github.com/Mbed-TLS/TF-PSA-Crypto/blob/0ef26791ceb1445b0563c40b8e2c073000245a7d/LICENSE)
+and [mlkem-native d2cae2be](https://github.com/pq-code-package/mlkem-native/blob/d2cae2be522a67bfae26100fdb520576f1b2ef90/LICENSE).
+TF-PSA-Crypto in turn pins [mbedtls-framework e79f4fdd](https://github.com/Mbed-TLS/mbedtls-framework/blob/e79f4fdd4877e79a92e6b1e5965132ff0c5cc729/LICENSE)
+and [mldsa-native 5772b4f4](https://github.com/Mbed-TLS/mldsa-native/blob/5772b4f4a0105694b1203abb582273f78fa951b7/LICENSE).
+TF-PSA-Crypto and its framework offer Apache-2.0 or GPL-2.0-or-later.
+The two native libraries offer Apache-2.0, ISC or MIT for their main
+implementations and list exceptions for tests. The probe omits all four
+trees and CanoKey Crypto's Ed25519 patch.
+
+Verify the pins with `git ls-tree -r HEAD | grep '^160000 '` inside Core
+and CanoKey Crypto. Core has three gitlinks. Its `test-real/shunit2`
+directory is an ordinary tree despite the entry in `.gitmodules`.
+
+## Separate Pico reference builds
+
+The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)
+patches modify [Pico OpenPGP 9b232765](https://github.com/polhenarejos/pico-openpgp/blob/9b232765dc32859ff5ba59856aa13562be18e51c/LICENSE).
+Keep the [dated attribution](../piv_lab/build.md#combined-image-used-for-n05-through-n08)
+and [AGPLv3 text](../piv_lab/AGPL-3.0.txt) with both. The two patched files
+in `src/openpgp` specify v3. [`src/piv/cmd_get_data.c`](https://github.com/polhenarejos/pico-openpgp/blob/9b232765dc32859ff5ba59856aa13562be18e51c/src/piv/cmd_get_data.c)
+allows v3 or later.
+
+The [M01](../prep/README.md) and [Pico FIDO v8.0](recovery-fido.md#reproduce-the-fido-build)
+recipes record separate SDK pins. [Pico FIDO](https://github.com/polhenarejos/pico-fido/blob/6ffcb81191c7f4e44337e0eaecc788ba6db03b75/LICENSE),
+the Pico Keys SDK for [OpenPGP](https://github.com/polhenarejos/pico-keys-sdk/blob/c9a722795cc8ded53738fd5a7d2a854c4d2d7e48/LICENSE)
+and [FIDO](https://github.com/polhenarejos/pico-keys-sdk/blob/7c5f4d9b95d5c17531a45c74c673822242d4d376/LICENSE),
+and [libcvc](https://github.com/polhenarejos/libcvc/blob/54562afc4d620c8bdb118183c0db49048baa0b2c/LICENSE)
+carry AGPLv3 license files. [Mbed TLS 3.6.8](https://github.com/Mbed-TLS/mbedtls/blob/82e69999f91126589a28b70dd75b69fbcabe2711/LICENSE)
+offers Apache-2.0 or GPL-2.0-or-later. FIDO uses [TinyCBOR v0.6.1](https://github.com/intel/tinycbor/blob/c0aad2fb2137a31b9845fbaae3653540c410f215/LICENSE) (MIT).
+The [Pico component lock](../prep/dependencies.lock) records esp_tinyusb
+1.7.6~2 (Apache-2.0), TinyUSB 0.21.0~6 and neopixel 1.0.10 (both MIT).
+
+## Separately installed host software
+
+These versions come from [desktop](desktop-acceptance.md), [PIV](../piv_lab/README.md)
+and [passkey](../passkey_lab/README.md) lab records. They describe the
+tested environments. The repository does not bundle these packages.
+
+| Host path | Dependencies and upstream terms |
+| --- | --- |
+| Desktop | [PySide6 6.12.1](https://pypi.org/project/PySide6/6.12.1/) offers LGPL-3.0-only, GPL-2.0-only or GPL-3.0-only. Check [Qt module notices](https://doc.qt.io/qtforpython-6/licenses.html) separately. Live readback imports [esptool 5.7.0](https://pypi.org/project/esptool/5.7.0/) (GPL-2.0-or-later). |
+| USB and card access | [PyUSB 1.3.1](https://github.com/pyusb/pyusb/blob/v1.3.1/LICENSE) (BSD-3-Clause), [pyscard 2.3.2](https://github.com/LudovicRousseau/pyscard/blob/2.3.2/src/smartcard/System.py) (LGPL-2.1-or-later). |
+| PIV and passkeys | [yubikit from yubikey-manager 5.9.2](https://github.com/Yubico/yubikey-manager/blob/5.9.2/COPYING) and [libfido2 1.17.0](https://github.com/Yubico/libfido2/blob/1.17.0/LICENSE) (BSD-2-Clause), [cryptography](https://pypi.org/project/cryptography/) (Apache-2.0 or BSD-3-Clause). [Python fido2 2.3.0](https://github.com/Yubico/python-fido2/blob/2.3.0/README.adoc) uses BSD-2-Clause with Apache-2.0 HID code and an MPL-2.0 public suffix list. |
+| Preparation | [PyYAML](https://pypi.org/project/PyYAML/) (MIT). |
+
+Python, libusb, PC/SC, CCID drivers, OpenSC, GnuPG, Git, OpenSSH and the
+browser also come from the host.
+
+## Before distributing source or binaries
+
+1. Compare the package contents, compiler dependencies and application and
+   bootloader link maps against the pins. Review file headers, bundled data
+   and generated or prebuilt components. This inventory does not certify a release.
+2. Supply the [Apache-2.0 license](https://www.apache.org/licenses/LICENSE-2.0),
+   mark changed files and retain applicable attribution and NOTICE content.
+   Keep MIT permission and copyright notices. Preserve BSD notices, conditions
+   and disclaimers in source and accompanying binary materials. Observe
+   non-endorsement clauses.
+3. For bundled host software, check license compatibility, source availability
+   and any [LGPL replacement or relinking requirements](https://spdx.org/licenses/LGPL-3.0-only.html).
+   For the Pico patches, preserve modification dates and notices. Check
+   AGPLv3 §§4–6 for Corresponding Source and applicable installation information,
+   and §13 for modified software supporting remote network interaction.

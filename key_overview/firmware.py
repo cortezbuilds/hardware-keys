@@ -6,13 +6,14 @@ import os
 from pathlib import Path
 import stat
 
+from device_profiles import OPENPGP
+
 
 # Trust these reviewed pins, never a checksum or manifest beside the selected file.
-SOURCE = ("Pico OpenPGP 9b232765dc32 · SDK c9a722795cc8 · ESP-IDF v5.5 · "
-          "software AES + button and OpenSC patches (hardware-keys f66c79a)")
-DIGEST = "13d12b4ac7e033859f34149a58465db0a7cba910654035eff86372eed978becc"
-SIZE = 571_360
-TARGET = "ESP32-S3"
+SOURCE = OPENPGP.adapter.source
+DIGEST = OPENPGP.adapter.digest
+SIZE = OPENPGP.adapter.size
+TARGET = OPENPGP.board.chip
 
 # M01's 4 MiB layout. Only the occupied factory application sectors are erased.
 OFFSET = 0x20000
@@ -62,7 +63,7 @@ def _check(data: bytes, target: str) -> None:
         raise FirmwareError("layout")
     # ESP image magic, DIO / 4 MiB / 80 MHz, S3 chip ID, appended hash flag.
     if (data[0] != 0xE9 or data[2:4] != b"\x02\x2f"
-            or data[12:14] != b"\x09\x00" or data[23] != 1):
+            or int.from_bytes(data[12:14], "little") != OPENPGP.board.rom_id or data[23] != 1):
         raise FirmwareError("header")
     if sha256(data).hexdigest() != DIGEST or sha256(data[:-32]).digest() != data[-32:]:
         raise FirmwareError("digest")

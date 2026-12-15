@@ -130,9 +130,22 @@ Keep a working OpenPGP reference device throughout. Reassess feasibility after e
 
 **Hard** · Create a discoverable test credential and authenticate without a username. Record browser support, user verification and deletion behavior.
 
+## Milestone 6
+
+Keep the existing OpenPGP/PIV and FIDO boards as independent references.
+Work from the [host profiles](../device_profiles/README.md) and the
+[ESP32-S3 build probe](../firmware/README.md). Progression between phases
+requires a separate decision. N15 remains an independent VM exercise.
+
+### Phase A · Establish the independent target
+
+1. [#48](https://github.com/cortezbuilds/hardware-keys/issues/48) · Record source rights and license boundaries, preserve private disclosure and add actionable review rules.
+2. [#49](https://github.com/cortezbuilds/hardware-keys/issues/49) · Separate board identity from firmware adapters. Keep unvalidated pairs ineligible for operations. Test the reference profiles offline.
+3. [#50](https://github.com/cortezbuilds/hardware-keys/issues/50) · Cross-compile pinned CanoKey Core parsing code with ESP32-S3 platform hooks twice offline. Check inputs, effective flags and matching outputs. Stop before USB bring-up or installation.
+
 ### [N14 · Evaluate OATH TOTP and HOTP](https://github.com/cortezbuilds/hardware-keys/issues/31)
 
-**Hard** · Check public test vectors, counter persistence and time handling. Document storage and provisioning risks before using real seeds.
+**Phase B · Hard** · After Phase A, use a separately authorized third board. Verify the independent OATH port through CCID and PC/SC, public RFC vectors, time handling, HOTP continuity after complete power loss and targeted cleanup. Document storage and provisioning risks. Keep real seeds out of the lab.
 
 ### [N15 · Test Linux desktop login integration](https://github.com/cortezbuilds/hardware-keys/issues/32)
 
@@ -140,11 +153,13 @@ Keep a working OpenPGP reference device throughout. Reassess feasibility after e
 
 ### [N16 · Assess combined OpenPGP, PIV and FIDO2](https://github.com/cortezbuilds/hardware-keys/issues/33)
 
-**Very hard** · Check source rights, USB endpoint budget, memory, persistence and isolation. Require simultaneous regression results or document blockers and a split-device design.
+**Phase C · Very hard** · After N14, evaluate the independent port with N17 in one PR. Check source rights, USB endpoint budget, memory, persistence and isolation. Require simultaneous regression results or document blockers and a split-device design.
 
 ### [N17 · Assess OATH in the combined image](https://github.com/cortezbuilds/hardware-keys/issues/34)
 
-**Very hard** · Extend the integration matrix with OATH. Check applet separation, reset boundaries and concurrent USB behavior. Record resource changes.
+**Phase C · Very hard** · In the same PR as N16, extend the integration matrix with the N14 OATH checks. Check applet separation, reset boundaries and concurrent USB behavior. Record resource changes.
+
+## Later optional work
 
 ### [N18 · Evaluate hybrid and post-quantum support](https://github.com/cortezbuilds/hardware-keys/issues/35)
 

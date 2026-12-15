@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 
 from acceptance import isolation
+from device_profiles import OPENPGP
 from usb_checks import ATR, SELECT, STANDARD, WEB, CheckFailed, middleware, slot_status
 from usb_checks.__main__ import target
 
@@ -68,7 +69,7 @@ class Probe:
     def check(self, port, raw, details):
         try:
             with target(port) as dev:
-                serial = dev.serial_number
+                serial, address = dev.serial_number, dev.address
                 if raw:
                     self.layer, self.reason = "ccid", "slot_status"
                     raw_status(dev)
@@ -100,8 +101,7 @@ class Probe:
                 raise CheckFailed()
             self.read(connection, SELECT, "openpgp_select")
             aid = self.read(connection, GET_AID, "application_identity")
-            expected = bytes.fromhex("D276000124010304FFFE" + serial[:8] + "0000")
-            if aid != expected:
+            if aid != OPENPGP.adapter.aid(serial):
                 raise CheckFailed()
         finally:
             try:
@@ -113,6 +113,12 @@ class Probe:
         self.layer, self.reason = "pcsc", "reader_changed"
         if middleware.reader_name() != name:
             raise CheckFailed()
+        # The card AID contains only half the USB serial. Recheck the full
+        # identity and enumeration before handing the reader to GnuPG.
+        self.layer, self.reason = "usb", "changed_target"
+        with target(port) as current:
+            if (current.serial_number, current.address) != (serial, address):
+                raise CheckFailed()
         self.layer, self.reason = "agent", "isolated_card_status"
         return agent_status(name, serial, details=details)
 

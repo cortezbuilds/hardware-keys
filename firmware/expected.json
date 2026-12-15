@@ -1,0 +1,18 @@
+{
+  "bootloader/bootloader.bin": {
+    "bytes": 21536,
+    "sha256": "6b9fe4ce038841cd84b18ceca3b9499fb03af4138ff163fe04f60d32c1d6f63e"
+  },
+  "partition_table/partition-table.bin": {
+    "bytes": 3072,
+    "sha256": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820"
+  },
+  "ck_port_probe.bin": {
+    "bytes": 180576,
+    "sha256": "fc2c3406d2c16ec23391c41861cb4878d23281ceb87c2b7bc7f991f82fcb8bfc"
+  },
+  "ck_port_probe.elf": {
+    "bytes": 3052520,
+    "sha256": "1c2d7c9ab01abc35a6d63f85daf20a655eac08420d71a0f41d5ff232430d98a3"
+  }
+}

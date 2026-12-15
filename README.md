@@ -4,6 +4,22 @@ Can a low-cost ESP32-S3 sign a document, decrypt a file and authenticate SSH thr
 
 [Delivery board](https://github.com/users/cortezbuilds/projects/2/views/2) · [Roadmap](docs/roadmap.md) · [Lab guide](https://github.com/cortezbuilds/hardware-keys/wiki) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
+## Platform support
+
+The [host profiles](device_profiles/README.md) pair board hardware with a
+reviewed firmware adapter. Pico identification rules live in the
+[Pico adapter](device_profiles/adapters/pico.py). The two reference
+firmwares remain separate from the [independent ESP32-S3 port](firmware/README.md).
+
+The CanoKey Core target is a build probe. It links command parsing and five
+ESP32-S3 platform functions. It has no enabled desktop operations. No
+hardware support or combined-image result is claimed for this target.
+
+See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
+[third-party inventory](docs/third-party.md). Original host software uses
+GPL-3.0-only and the original firmware port uses MPL-2.0. See the
+[license scopes and exceptions](LICENSE).
+
 ## Current evidence
 
 The ESP32-S3 lab runs [OpenPGP acceptance checks](acceptance/README.md) and [PIV signing through OpenSC](piv_lab/README.md). The [combined build](piv_lab/build.md) adds two lab patches to the pinned inputs below. The [button and LED guide](presence/README.md) separates the RAM wiring test from the OpenPGP interaction checks. See the [redacted hardware results](docs/presence-piv.md) for what was measured.

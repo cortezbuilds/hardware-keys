@@ -3,6 +3,8 @@
 import hashlib
 import re
 
+from device_profiles import OPENPGP
+
 from .isolation import Stop, require
 
 EMPTY = ("", "", "")
@@ -23,7 +25,7 @@ def card(raw, reader, expected):
     require(len(headers) == 1 and len([s for s in lines if "AID:" in s]) == 1,
             "ambiguous-card")
     match = re.fullmatch(r"Reader:" + re.escape(reader)
-                         + r":AID:(D276000124010304FFFE[0-9A-F]{8}0000):openpgp-card:",
+                         + r":AID:(" + OPENPGP.adapter.aid_pattern + r"):openpgp-card:",
                          headers[0])
     require(match and hashlib.sha256(match[1].encode()).hexdigest() == expected,
             "wrong-card")

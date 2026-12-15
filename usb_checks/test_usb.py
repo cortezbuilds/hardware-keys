@@ -39,7 +39,8 @@ def descriptors():
 
 
 def device():
-    dev = Mock(bus=1, port_numbers=(2, 3), serial_number=SERIAL)
+    dev = Mock(bus=1, port_numbers=(2, 3), serial_number=SERIAL, address=7,
+               idVendor=0x2E8A, idProduct=0x10FF)
     dev.get_active_configuration.return_value = descriptors()
     dev.write.side_effect = lambda ep, data, timeout: len(data)
     dev.read.side_effect = [

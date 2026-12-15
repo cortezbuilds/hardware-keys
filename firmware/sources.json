@@ -1,0 +1,50 @@
+{
+  "repositories": {
+    ".": {
+      "repository": "https://github.com/canokeys/canokey-core.git",
+      "revision": "e8a919b3ccc92316ea5bff0e29797d8593e7e032"
+    },
+    "canokey-crypto": {
+      "repository": "https://github.com/canokeys/canokey-crypto.git",
+      "revision": "265d668d59105586a7c683f4412a4d262a7812be"
+    },
+    "littlefs": {
+      "repository": "https://github.com/ARMmbed/littlefs.git",
+      "revision": "6cb4e86540eca0d9ba62500a298385c9d863c8be"
+    },
+    "tinycbor": {
+      "repository": "https://github.com/intel/tinycbor.git",
+      "revision": "6442e749ca811e24afad1551338a45c75e09808f"
+    }
+  },
+  "sha256": {
+    "LICENSE": "259f2590df7123296b65ec494f5ab71d7b169183483cca536ed99aa7497001f1",
+    "canokey-crypto/LICENSE": "259f2590df7123296b65ec494f5ab71d7b169183483cca536ed99aa7497001f1",
+    "canokey-crypto/include/algo.h": "7ca9b8d9448566e2a74372e1f463567b3d020974a9f602132a5fd735a46fb56f",
+    "canokey-crypto/include/ecc.h": "033302e6e2f57f8946454664a1be81d1af311b6cba8398795cfff134849df2f8",
+    "canokey-crypto/include/ml-dsa-65.h": "9c875c60f0e0b8eb20753b5b0a926a9fa2968e0fc3a9047b087477d53bbd27fc",
+    "canokey-crypto/include/ml-kem-768.h": "7cdb344826686a61346a11bb3d239f24d491100d13c500622e5bae7be407531d",
+    "canokey-crypto/include/rsa.h": "3e9edf8e06d95a09922b12d563e67ace94ee29e09efef62621c5c7d072b7fc8d",
+    "canokey-crypto/include/sha.h": "568bad9720bdde6283c9471268714db19fc0afbfc682c642777f81cc0e3d26b9",
+    "include/admin.h": "62f96109ce010eb9492ec81e5d21c4ceeac6c422419e5bfd48e6db8413b19081",
+    "include/apdu.h": "2f7dd3df8c50c7435e42bd9a30a29ccd2a72a2329318c9f20655c66fe5bfaac1",
+    "include/applets.h": "137ce7704e5cc7464526b9267e790a3b002faaa047f5bdc6ff297410daf1f243",
+    "include/common.h": "ed5cfea87a7f91663cdc62660c3e11ac816bcb301e44ad54658a7c4be0ac8175",
+    "include/ctap.h": "8f42cb10f90d5c5c821f9a1c486fbcd86b5f5e78ee5ac886121e5303704ac5b0",
+    "include/device-config.h": "5a8ced53e3b0aeccfd93534a6c798f1bd96156f6236ba55975ae2f1680d14179",
+    "include/device.h": "324cd11194d409becdd09de2af9d872e198df5e4179c7ed1cf085c5ed5eb7f40",
+    "include/fs.h": "85c5b3e8a8e903ffeb47a6f26e2917e7b1962b7d5a88a095b82ef9a445507a8c",
+    "include/key.h": "3d784159bc929dae592a9dbf2ad03f89a4dfa8494e77b5209ea8e011694945b6",
+    "include/nfc.h": "08830bcf3b910d50ab0bdc24e523e580851310681bfe7eb0832834011e39c74f",
+    "include/oath.h": "1608a6460c2fae6f9e707c0147d58fcd5b2a35e81ea95531b52d74c8828fd4b5",
+    "include/openpgp.h": "713c984705e9f83e68f9650d8fd13e2a3b6c81ab32a57583ad3f625bb1baeaa3",
+    "include/piv.h": "c95dd13989b8fa0578ee29fd5558ceedd322c89c80e112a26572a42ddc1d5b57",
+    "include/pke.h": "63ef88d56e02f0745c8b4c7179352f63a37ca33f73af3a75778fcbdee66eded5",
+    "interfaces/USB/class/ctaphid/ctaphid.h": "ee2db17d06f29b420be302053ea59f8d6c37493d0fba13f19e20fbeb2a2ec317",
+    "littlefs/LICENSE.md": "0cb4ff1daf5fdc1359c6a6ee3116092f08fc100c9d58b1b77ab17bfd801f856d",
+    "littlefs/lfs.h": "b1befd7288d08815accc8f9af744c55686c0b9e3ac0061c32ceee38a1b3eb96d",
+    "littlefs/lfs_util.h": "548d46aa524dc7449e16739286c1a422a52f9de727ff0be0c2ffc5593f5ca981",
+    "src/apdu.c": "4bd02a87154b82435b41f5f61873cdad13676821f8a5bca682014c8620faad82",
+    "src/common.c": "faff8120ae15cfed8cc1547b062a9b4ba397b7c7e56c29f311f2b48fa08b0e7c"
+  }
+}

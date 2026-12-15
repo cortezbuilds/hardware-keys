@@ -3,13 +3,13 @@
 import struct
 import time
 
-# pico-openpgp/src/openpgp/openpgp.c, atr_openpgp (without its length byte).
-ATR = bytes.fromhex("3bda18ff81b1fe751f030031f573c001600090001c")
+from device_profiles import OPENPGP
+
+ATR = OPENPGP.adapter.atr
 SELECT = bytes.fromhex("00a4040006d27600012401")
 HEADER = struct.Struct("<BIBBBBB")
 STANDARD, WEB = 0, 1
-# SDK src/usb/usb_descriptors.c, CCID + WebCCID, no HID or LWIP.
-ENDPOINTS = ({0x01: 2, 0x81: 2, 0x82: 3}, {0x03: 2, 0x83: 2})
+ENDPOINTS = OPENPGP.adapter.endpoints
 
 
 class CheckFailed(Exception):
@@ -23,8 +23,8 @@ def require(condition, reason):
 
 def check_descriptors(config):
     interfaces = list(config)
-    require(len(interfaces) == 2, "interface_count")
-    for number, (kind, size) in enumerate(((0x0B, 54), (0xFF, 53))):
+    require(len(interfaces) == len(OPENPGP.adapter.interfaces), "interface_count")
+    for number, (kind, size) in enumerate(OPENPGP.adapter.interfaces):
         itf = interfaces[number]
         require((itf.bInterfaceNumber, itf.bAlternateSetting, itf.bInterfaceClass,
                  itf.bInterfaceSubClass, itf.bInterfaceProtocol) == (number, 0, kind, 0, 0),
