@@ -67,7 +67,8 @@ def generate(command, env):
                     proc.stdin.flush()
                 if line.startswith(b"[GNUPG:] KEY_CREATED "):
                     created = True
-            require(proc.wait(timeout=5) == 0 and created, "generation-failed")
+            require(proc.wait(timeout=5) == 0, "generation-failed")
+            require(created, "missing-key-created")
         finally:
             signal.alarm(0)
             if proc.poll() is None:
@@ -213,8 +214,9 @@ class Session:
     def provision(self):
         self.ready("Generate three disposable keys on the card.")
         self.inspect()
+        # GnuPG 2.5.24 skips the first card-edit argument. Listing is safe either way.
         generate([*self.gpg, "--status-fd", "1", "--command-fd", "0",
-                  "--card-edit", "admin", "generate", "quit"], self.env)
+                  "--card-edit", "list", "admin on", "generate", "quit"], self.env)
         algorithms = self.inventory(self.inspect(new=True))
         pub = self.gpg_run("--export", self.fprs[0]).stdout
         require(pub, "public-export-failed")

@@ -179,6 +179,33 @@ class Boundaries(unittest.TestCase):
             b"SCD PASSWD 3\n", b"SCD PASSWD 1\n", f"SCD CHECKPIN {AID}\n".encode(),
             f"SCD CHECKPIN {AID}[CHV3]\n".encode()])
 
+    def test_card_edit_retains_admin_before_generate_with_either_parser(self):
+        self.session.gpg = ["gpg"]
+        with patch("acceptance.session.generate", side_effect=Stop("fixture")) as generate, \
+                self.assertRaisesRegex(Stop, "fixture"):
+            self.session.provision()
+        generate.assert_called_once()
+        argv = generate.call_args.args[0]
+        self.assertNotIn("--batch", argv)
+        commands = argv[argv.index("--card-edit") + 1:]
+        for skip in (0, 1):
+            with self.subTest(skipped_arguments=skip):
+                # GnuPG 2.5.24 consumes the first argument. A retained list is read-only.
+                actions = [cmd for cmd in commands[skip:] if cmd != "list"]
+                self.assertEqual(actions, ["admin on", "generate", "quit"])
+
+    def test_card_edit_needs_both_clean_exit_and_creation_status(self):
+        self.session.gpg = ["gpg"]
+        self.session.env = {"GNUPGHOME": str(self.root)}
+        for code, output, reason in ((0, [], "missing-key-created"),
+                                     (1, [b"[GNUPG:] KEY_CREATED B fixture"], "generation-failed")):
+            with self.subTest(code=code), patch("acceptance.session.sp.Popen") as popen, \
+                    patch("acceptance.session.signal.alarm"), self.assertRaisesRegex(Stop, reason):
+                proc = popen.return_value.__enter__.return_value
+                proc.stdout = output
+                proc.wait.return_value = code
+                self.session.provision()
+
     def test_no_backup_replacement_or_passphrase_input(self):
         used = set()
         backup = b"[GNUPG:] GET_LINE cardedit.genkeys.backup_enc"

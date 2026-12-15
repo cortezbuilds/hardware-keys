@@ -66,8 +66,10 @@ still require the operator.
   Verify each new PIN after restarting the isolated agent. No PIN values
   pass through the harness.
 * M11 uses GnuPG's card generation dialog with a one-day dummy identity.
-  It declines off-card backup and stops on replacement or unknown input
-  requests. The [GnuPG card dialog](https://github.com/gpg/gnupg/blob/master/g10/card-util.c)
+  [GnuPG 2.5.24 skips the first card-edit argument](https://github.com/gpg/gnupg/blob/gnupg-2.5.24/g10/gpg.c#L5204-L5211),
+  so a read-only `list` precedes `admin on`. The runner requires both a clean
+  exit and `KEY_CREATED`. It declines off-card backup and stops on replacement
+  or unknown input requests. The [GnuPG card dialog](https://github.com/gpg/gnupg/blob/master/g10/card-util.c)
   can vary by version. The three role fingerprints must correspond to
   token-backed stubs in the isolated keyring. Extra local private key files
   and backups fail the check. Only algorithm labels are reported.
