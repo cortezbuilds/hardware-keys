@@ -1,0 +1,24 @@
+--- a/src/openpgp/openpgp.c
++++ b/src/openpgp/openpgp.c
+@@ -304,3 +304,3 @@
+ bool wait_button_pressed_fid(uint16_t fid) {
+-    uint32_t val = EV_PRESS_BUTTON;
++    uint32_t val = EV_PRESS_BUTTON_WITH_TIMEOUT(12);
+ #ifndef ENABLE_EMULATION
+@@ -308,6 +308,9 @@
+     if (ef && ef->data && file_get_data(ef)[0] > 0) {
+-        queue_try_add(&card_to_usb_q, &val);
++        if (!queue_try_add(&card_to_usb_q, &val)) {
++            return true;
++        }
+         do {
+             queue_remove_blocking(&usb_to_card_q, &val);
+-        }while (val != EV_BUTTON_PRESSED && val != EV_BUTTON_TIMEOUT);
++        } while (val != EV_BUTTON_PRESSED && val != EV_BUTTON_TIMEOUT && val != EV_BUTTON_CANCELLED);
++        return val != EV_BUTTON_PRESSED;
+     }
+@@ -316,3 +319,3 @@
+ #endif
+-    return val == EV_BUTTON_TIMEOUT;
++    return false;
+ }

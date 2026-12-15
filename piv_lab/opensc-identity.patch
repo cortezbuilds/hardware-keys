@@ -1,0 +1,36 @@
+--- a/src/openpgp/piv.c
++++ b/src/openpgp/piv.c
+@@ -341,11 +341,12 @@
+     res_APDU[res_APDU_size++] = 0; //filled later
+     res_APDU[res_APDU_size++] = 0x4F;
+-    res_APDU[res_APDU_size++] = 2;
+-    res_APDU[res_APDU_size++] = 0x01;
+-    res_APDU[res_APDU_size++] = 0x00;
++    // SP 800-73 Part 2, Application Property Template: PIX followed by RID.
++    res_APDU[res_APDU_size++] = 6;
++    memcpy(res_APDU + res_APDU_size, "\x00\x00\x10\x00\x01\x00", 6);
++    res_APDU_size += 6;
+     res_APDU[res_APDU_size++] = 0x79;
+-    res_APDU[res_APDU_size++] = 9;
+-    memcpy(res_APDU + res_APDU_size, "\xA0\x00\x00\x03\x08\x00\x00\x10\x00", 9);
+-    res_APDU_size += 9;
++    res_APDU[res_APDU_size++] = 7;
++    memcpy(res_APDU + res_APDU_size, "\x4F\x05\xA0\x00\x00\x03\x08", 7);
++    res_APDU_size += 7;
+     const char *app_label = "Pico Keys PIV";
+     res_APDU[res_APDU_size++] = 0x50;
+--- a/src/piv/cmd_get_data.c
++++ b/src/piv/cmd_get_data.c
+@@ -65,4 +65,12 @@
+                 memcpy(&file_data_func, &ef->data, sizeof(file_data_func));
+                 data_len = file_data_func(ef);
++                if (file_id == EF_PIV_DISCOVERY) {
++                    // This callback returns the complete, already tagged 7E object.
++                    if (data_len != 20 || res_APDU_size != data_len ||
++                        res_APDU[0] != 0x7E || res_APDU[1] != data_len - 2) {
++                        return SW_EXEC_ERROR();
++                    }
++                    return SW_OK();
++                }
+             }
+             else {
