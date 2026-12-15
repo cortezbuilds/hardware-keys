@@ -229,11 +229,27 @@ class Session:
         (self.work / "allowed").write_bytes(b"lab " + public)
         return {"card_slots": 3, "algorithms": algorithms, "local_secret_keys": 0}
 
+    def confirm_absence(self):
+        from usb_checks.middleware import readers
+
+        require(self.usb[1] and attached() == ([], self.usb[1]), "unexpected-reconnect")
+        require(len(readers()) == 0, "reader-still-present")
+        response = self.call(["gpg-connect-agent"], b"SCD SERIALNO\n", check=False)
+        error = re.fullmatch(rb"ERR ([0-9]{1,10})(?: [^\r\n]*)?\r?\n?", response.stdout)
+        # ENODEV, CARD_REMOVED or CARD_NOT_PRESENT from this lab's scdaemon.
+        require(response.returncode in (0, 1) and error and
+                int(error[1]) & 0xFFFF in (32848, 110, 112), "unconfirmed-card-absence")
+
     def signature(self, absent=False):
         data = os.urandom(64)
+        if absent:
+            self.confirm_absence()
         result = self.gpg_run("--local-user", self.fprs[0] + "!", "--detach-sign",
                               "--output", "-", data=data, absent=absent)
         if absent:
+            self.confirm_absence()
+            if checks.refused_insertion(result, self.fprs[0]):
+                return
             return checks.prove_rejection(result, "SIG_CREATED")
         (self.work / "detached.sig").write_bytes(result.stdout)
         verify = ["gpgv", "--homedir", str(self.work), "--keyring", str(self.work / "public.gpg"),
@@ -252,8 +268,11 @@ class Session:
             self.cipher = self.gpg_run("--trust-model", "always", "--recipient",
                                        self.fprs[1] + "!", "--encrypt", "--output", "-",
                                        data=self.data).stdout
+        else:
+            self.confirm_absence()
         result = self.gpg_run("--decrypt", data=self.cipher, absent=absent)
         if absent:
+            self.confirm_absence()
             return checks.prove_rejection(result, "DECRYPTION_OKAY")
         require(result.stdout == self.data and
                 checks.statuses(result.stderr, "DECRYPTION_KEY") == [self.fprs[1].encode()],
@@ -264,6 +283,8 @@ class Session:
         sock = agent_socket(self.home, self.env)
         require(sock.is_socket() and sock.stat().st_uid == os.getuid(), "ssh-agent-unavailable")
         self.env["SSH_AUTH_SOCK"] = str(sock)
+        if absent:
+            self.confirm_absence()
         keys = self.call(["ssh-add", "-L"], check=False)
         if absent:
             require(keys.returncode == 1 and b"no identities" in keys.stdout + keys.stderr,
@@ -276,6 +297,7 @@ class Session:
         signed = self.call(["ssh-keygen", "-Y", "sign", "-n", "hardware-keys",
                             "-f", "challenge.pub"], nonce, check=not absent)
         if absent:
+            self.confirm_absence()
             require(signed.returncode > 0 and not signed.stdout, "ssh-fallback")
             return
         (self.work / "challenge.sig").write_bytes(signed.stdout)

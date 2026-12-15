@@ -84,6 +84,22 @@ def prove_rejection(result, tag):
             and b"[GNUPG:] " + tag.encode() not in result.stderr, "inconclusive-removal")
 
 
+def refused_insertion(result, signer):
+    """Match only the GnuPG 2.5.24 signing path with insertion prompts disabled."""
+    expected = ["--pinentry-mode", "error", "--local-user", signer + "!",
+                "--detach-sign", "--output", "-"]
+    if result.returncode != 2 or result.stdout or result.args[-len(expected):] != expected:
+        return False
+    records = [line.split() for line in result.stderr.splitlines() if line.startswith(b"[GNUPG:]")]
+    if len(records) != 3:
+        return False
+    key, begin, failure = records
+    return (key[1:3] == [b"KEY_CONSIDERED", signer.encode()] and begin[1:2] == [b"BEGIN_SIGNING"]
+            and len(failure) == 4 and failure[1:3] == [b"FAILURE", b"sign"]
+            and re.fullmatch(rb"[0-9]{1,10}", failure[3]) is not None
+            and int(failure[3]) & 0xFFFF == 85)
+
+
 def generation_reply(line, used):
     # Only non-secret prompts. Never answer a replace-key or hidden-input request.
     replies = {

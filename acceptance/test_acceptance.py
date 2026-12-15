@@ -261,9 +261,61 @@ class Boundaries(unittest.TestCase):
                                              result(out=b"signature"), result()]
             self.assertTrue(self.session.challenge()["local_challenge_verified"])
             self.assertIn("verify", self.session.call.call_args.args[0])
+            self.session.confirm_absence = Mock()
             self.session.call.side_effect = [result(1, b"no identities"), result(out=b"fallback")]
             with self.assertRaises(Stop):
                 self.session.challenge(absent=True)
+
+    def test_absent_signature_requires_precise_failure_and_both_checks(self):
+        signer = FPRS[0]
+        self.session.confirm_absence = Mock()
+        tags = (f"[GNUPG:] KEY_CONSIDERED {signer} 2\n[GNUPG:] BEGIN_SIGNING H10\n"
+                "[GNUPG:] FAILURE sign 67108949\n").encode()
+        attempt = result(2, err=tags)
+        attempt.args = ["gpg", "--pinentry-mode", "error", "--local-user",
+                        signer + "!", "--detach-sign", "--output", "-"]
+        self.session.gpg_run.return_value = attempt
+        with self.assertRaises(Stop):
+            checks.prove_rejection(attempt, "SIG_CREATED")
+        self.session.signature(absent=True)
+        self.assertEqual(self.session.confirm_absence.call_count, 2)
+        self.session.confirm_absence.side_effect = [None, Stop("reconnected")]
+        with self.assertRaisesRegex(Stop, "reconnected"):
+            self.session.signature(absent=True)
+        self.session.confirm_absence.side_effect = None
+        for bad in (tags.replace(b"BEGIN_SIGNING", b"OTHER"), tags.replace(b" sign ", b" decrypt "),
+                    tags.replace(signer.encode(), FPRS[1].encode()), tags.replace(b"949", b"950"),
+                    tags + b"[GNUPG:] SIG_CREATED X\n", tags + b"[GNUPG:] ERROR other 85\n"):
+            attempt.stderr = bad
+            with self.assertRaises(Stop):
+                self.session.signature(absent=True)
+        attempt.stderr = tags
+        for attempt.returncode, attempt.stdout, attempt.args[2] in (
+                (1, b"", "error"), (2, b"output", "error"), (2, b"", "loopback")):
+            with self.assertRaises(Stop):
+                self.session.signature(absent=True)
+
+    def test_absence_requires_matching_bridge_no_readers_and_scd_device_error(self):
+        self.session.usb = (["device"], ["bridge"])
+        middleware = Mock()
+        middleware.readers.return_value = []
+        off = ([], ["bridge"])
+        with patch.dict("sys.modules", {"usb_checks.middleware": middleware}), \
+                patch("acceptance.session.attached", return_value=off) as usb:
+            for code in (32848, 110, 112):
+                self.session.call.return_value = result(out=f"ERR {code} suppressed\n".encode())
+                self.session.confirm_absence()
+                self.session.call.assert_called_with(["gpg-connect-agent"], b"SCD SERIALNO\n",
+                                                     check=False)
+            for reply in (b"OK\n", b"ERR 85", b"ERR 112\nOK\n", b"ERR 1", b""):
+                self.session.call.return_value = result(out=reply)
+                with self.assertRaises(Stop):
+                    self.session.confirm_absence()
+            self.session.call.return_value = result(out=b"ERR 32848")
+            for usb.return_value, middleware.readers.return_value in (
+                    (off, ["other reader"]), (([], []), []), (self.session.usb, [])):
+                with self.assertRaises(Stop):
+                    self.session.confirm_absence()
 
     def test_missing_tool_or_success_cannot_pass_removal(self):
         missing = b"[GNUPG:] FAILURE sign 112"

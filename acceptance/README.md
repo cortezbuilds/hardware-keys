@@ -80,7 +80,13 @@ still require the operator.
   isolated agent socket. No login, network service or account is involved.
 * At M15 unplug only native USB when prompted. Wait for failures of all
   three operations and the reconnection prompt. Reconnect to the same port.
-  Timeouts or unidentified GnuPG errors are inconclusive and stop the run.
+  Each negative test requires native USB absent, the serial bridge present,
+  no PC/SC readers and an explicit no-device result from the isolated
+  scdaemon before and after the operation. [GnuPG can ask for insertion](https://github.com/gpg/gnupg/blob/gnupg-2.5.24/agent/findkey.c#L1240-L1260).
+  With prompts disabled, the runner accepts error 85 only for the selected
+  signing key after signing began, with a matching signing failure, exit 2
+  and no output. Recovery must still pass all three operations. Timeouts
+  or unidentified errors are inconclusive and stop the run.
 * At M16 remove **both** serial and native USB cables when prompted.
   Confirm both are disconnected and the board has no other power source.
   Acknowledge this by pressing Enter in step mode or accepting the local
