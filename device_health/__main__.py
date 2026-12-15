@@ -17,8 +17,11 @@ class Parser(argparse.ArgumentParser):
 def main(argv=None):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--port", required=True, help="confirmed native USB port path")
-    parser.add_argument("--raw-ccid", action="store_true",
-                        help="test only USB and raw CCID with PC/SC stopped")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--details", action="store_true",
+                      help="include card key slots and remaining PIN retries")
+    mode.add_argument("--raw-ccid", action="store_true",
+                      help="test only USB and raw CCID with PC/SC stopped")
     result = report(**vars(parser.parse_args(argv)))
     print(json.dumps(result))
     return int(result["status"] != "pass")

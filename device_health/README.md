@@ -26,6 +26,15 @@ A failure identifies the first unsuccessful check. It cannot establish
 the underlying cause. The device identity checks support continuity only.
 A passing report makes no claim about private keys, PINs or signing.
 
+## Optional card details
+
+Use `--details` for the same redacted card summary as the
+[desktop overview](../key_overview/README.md). The full check adds
+`card.slots` (sign, decrypt, authenticate) and `card.retries` (user, reset,
+admin) on success. A null slot is empty. A missing card object means the
+details are unavailable or were not requested. This option and raw mode
+are mutually exclusive.
+
 ## Direct CCID diagnostic
 
 Only with PC/SC and its socket stopped and the USB interfaces released, run

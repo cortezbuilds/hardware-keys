@@ -8,6 +8,8 @@ from acceptance import isolation
 from usb_checks import ATR, SELECT, STANDARD, WEB, CheckFailed, middleware, slot_status
 from usb_checks.__main__ import target
 
+from .inventory import inventory
+
 LAYERS = ("usb", "ccid", "pcsc", "applet", "agent")
 DESCRIPTOR_FAILURES = {"interface_count", "interface_type", "ccid_descriptor",
                        "endpoint_count", "endpoint_layout"}
@@ -24,7 +26,7 @@ def raw_status(dev):
     slot_status(dev)
 
 
-def agent_status(reader, serial):
+def agent_status(reader, serial, *, details):
     with tempfile.TemporaryDirectory(prefix="keys-n02-", dir="/tmp") as work:
         home = Path(work) / "gnupg"
         middleware.check_home(home)
@@ -43,6 +45,8 @@ def agent_status(reader, serial):
                 timeout=20, check=True,
             ).stdout
             middleware.card_id(status, reader, serial)
+            if details:
+                return inventory(status)
         finally:
             isolation.stop_agent(home, env)
 
@@ -61,7 +65,7 @@ class Probe:
             raise CheckFailed()
         return bytes(data)
 
-    def check(self, port, raw):
+    def check(self, port, raw, details):
         try:
             with target(port) as dev:
                 serial = dev.serial_number
@@ -82,6 +86,8 @@ class Probe:
         self.layer, self.reason = "pcsc", "reader_service"
         readers = middleware.readers()
         self.reason = "reader_selection"
+        if details and len(readers) > 1:
+            self.reason = "multiple_readers"
         reader = middleware.only_reader(readers)
         name = str(reader)
         self.reason = "card_connection"
@@ -108,17 +114,19 @@ class Probe:
         if middleware.reader_name() != name:
             raise CheckFailed()
         self.layer, self.reason = "agent", "isolated_card_status"
-        agent_status(name, serial)
+        return agent_status(name, serial, details=details)
 
 
-def report(port, *, raw_ccid=False):
+def report(port, *, raw_ccid=False, details=False):
     """Stop at the first failed boundary. Never return driver or card data."""
     probe = Probe()
     result = {"gate": "N02", "mode": "hardware", "status": "pass",
               "scope": "raw_ccid" if raw_ccid else "stack"}
     layers = {key: "skipped" for key in LAYERS}
     try:
-        probe.check(port, raw_ccid)
+        card = probe.check(port, raw_ccid, details)
+        if card is not None:
+            result["card"] = card
     except (Exception, KeyboardInterrupt) as error:
         if isinstance(error, KeyboardInterrupt):
             probe.reason = "interrupted"
