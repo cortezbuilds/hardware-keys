@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  --mint: #70e5bb;
+  --rule: #2b353e;
+  --text: #ecf1f5;
+  background: #10151b;
+  color: var(--text);
+  font: 1rem/1.5 "Noto Sans", system-ui, sans-serif;
+}
+
+body { max-width: 51rem; margin: auto; padding: clamp(1rem, 5vw, 3.5rem) 1rem; }
+header, footer, .intro, .action { display: flex; gap: 1rem; align-items: center; }
+header { gap: .65rem; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 650; }
+header svg { fill: none; stroke: var(--mint); stroke-width: 1.8; stroke-linecap: round; }
+code { margin-left: auto; color: var(--mint); font-size: .9rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.45rem); letter-spacing: -.03em; }
+h2 { font-size: 1.1rem; font-weight: 650; }
+p { color: #bbcad5; margin-top: .35rem; }
+strong { color: var(--text); font-weight: 600; }
+
+.intro, section {
+  border: 1px solid var(--rule);
+  border-radius: .9rem;
+  padding-inline: clamp(1.1rem, 4vw, 1.75rem);
+}
+.intro {
+  padding-block: 1.25rem;
+  background: linear-gradient(110deg, #17262b, #143532);
+  border-color: #2a4947;
+}
+.board { flex: none; }
+section { margin-top: 1rem; background: #181f27; }
+.action { padding-block: 1.25rem; justify-content: space-between; gap: 2rem; }
+.action + .action { border-top: 1px solid var(--rule); }
+
+button {
+  background: var(--mint);
+  color: #0b1518;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  padding: .65rem 1rem;
+  font: inherit;
+  font-weight: 650;
+  flex: 0 0 11rem;
+  cursor: pointer;
+}
+button:hover { background: #93f4d2; }
+#login { color: var(--text); background: #202a35; border-color: #4c6270; }
+#login:hover { border-color: var(--mint); }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+button:disabled { opacity: .6; cursor: default; }
+
+#status {
+  color: var(--mint);
+  border-left: 3px solid currentColor;
+  padding: .25rem .9rem;
+  margin: 1.4rem 0;
+}
+#status[data-state="pending"] { color: var(--text); }
+#status:is([data-state="cancelled"], [data-state="failed"], [data-state="unsupported"]) {
+  color: #ffca7b;
+}
+footer { flex-wrap: wrap; justify-content: space-between; color: #a3b1bf; font-size: .85rem; }
+
+@media (max-width: 42rem) {
+  .board { display: none; }
+  .action { flex-direction: column; align-items: stretch; gap: 1rem; }
+  button { flex-basis: auto; }
+}
