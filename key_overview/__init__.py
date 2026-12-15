@@ -1,1 +1,1 @@
-"""Read-only Hardware Keys desktop overview."""
+"""Hardware Keys desktop overview and guided lab operations."""

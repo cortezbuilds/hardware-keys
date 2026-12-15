@@ -26,4 +26,4 @@ The OpenPGP revision pins SDK a2f0a51. A recursive submodule update can restore 
 
 Use the serial adapter for boot diagnostics and native USB for the smart-card path. Test raw CCID before handing the reader to PC/SC, then run GnuPG and SSH against disposable keys. Compare operations with the device present, absent and cold-booted. Start with [M01](https://github.com/cortezbuilds/hardware-keys/issues/1) and establish the isolation baseline in M17 before any change.
 
-The [diagnostic CLI](device_health/README.md) and [desktop overview](key_overview/README.md) share a read-only backend. Protocol support does not establish physical tamper resistance. Do not rely on this experimental setup as the only way into an account.
+The [diagnostic CLI](device_health/README.md) and [desktop app](key_overview/README.md) share read-only health checks. The desktop app also guides reversible OpenPGP touch changes and compares installed firmware with the reviewed build. See the [desktop acceptance results](docs/desktop-acceptance.md). Protocol support does not establish physical tamper resistance. Do not rely on this experimental setup as the only way into an account.

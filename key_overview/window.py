@@ -1,4 +1,4 @@
-"""Read-only view. Run one shared health check at a time outside the UI thread."""
+"""Keep guided operations and the read-only health check mutually exclusive."""
 
 from datetime import datetime
 from pathlib import Path
@@ -32,7 +32,7 @@ STATUS = {"pass": ("Passed", MINT), "fail": ("Failed", AMBER),
           "skipped": ("Skipped", MUTED), "pending": ("Waiting", MUTED)}
 
 STYLE = """
-#overview { background: #10151b; }
+#overview, #guide { background: #10151b; }
 QLabel { color: #ecf1f5; font: 14px "Noto Sans"; background: transparent; }
 #brand { font-size: 18px; font-weight: 650; }
 #secondary { color: #a3b1bf; font-size: 13px; }
@@ -51,7 +51,20 @@ QPushButton { background: #70e5bb; color: #0b1518; padding: 8px 15px;
 QPushButton:hover { background: #93f4d2; }
 QPushButton:focus { border-color: white; }
 QPushButton:pressed { background: #54caa1; }
-QPushButton:disabled { background: #48665e; color: #d7e8e2; }
+QPushButton:disabled { background: #334641; color: #acbfb9; }
+QPushButton#quiet { color: #e2edf0; background: #202a35; border: 1px solid #364553; }
+QPushButton#quiet:hover, QPushButton#quiet:focus { border-color: #70e5bb; }
+QPushButton#quiet:disabled { color: #82909c; background: #181f27; border-color: #26313c; }
+QPushButton#choice { text-align: left; background: #202a35; color: #ecf1f5;
+                     border: 1px solid #364553; }
+QPushButton#choice:hover, QPushButton#choice:focus { border-color: #70e5bb; }
+QPushButton#choice:checked { background: #1b3a36; border-color: #70e5bb; color: #8bf3ce; }
+QPushButton#choice:disabled { color: #8098a4; }
+#eyebrow { font-size: 13px; font-weight: 600; color: #70e5bb; }
+#digest { color: #bfced9; font: 13px monospace; }
+QCheckBox { color: #ecf1f5; font: 14px "Noto Sans"; spacing: 9px; }
+QCheckBox:focus { color: #70e5bb; }
+#heading { font-size: 24px; font-weight: 650; }
 """
 
 
@@ -120,7 +133,7 @@ class Check(QThread):
 
 
 class Overview(QWidget):
-    def __init__(self, port):
+    def __init__(self, port, serial=None):
         super().__init__(objectName="overview")
         self.setWindowTitle("Hardware Keys — Cortez Builds")
         self.setWindowIcon(icon("key"))
@@ -133,9 +146,14 @@ class Overview(QWidget):
         header.addWidget(glyph("key", size=28))
         header.addWidget(label("Hardware Keys", "brand"))
         header.addStretch()
-        header.addWidget(glyph("shield", MUTED, 17))
-        header.addWidget(label("Read-only", "secondary"))
-        header.addSpacing(10)
+        self.serial = serial
+        self.guide = None
+        self.provision = QPushButton(icon("authenticate"), " Set up touch", objectName="quiet")
+        self.firmware = QPushButton(icon("shield"), " Firmware", objectName="quiet")
+        self.provision.clicked.connect(lambda: self.open_guide(False))
+        self.firmware.clicked.connect(lambda: self.open_guide(True))
+        header.addWidget(self.provision)
+        header.addWidget(self.firmware)
         self.button = QPushButton(icon("refresh", INK), " Refresh")
         self.button.setShortcut("Ctrl+R")
         self.button.setToolTip("Refresh device status (Ctrl+R)")
@@ -223,6 +241,23 @@ class Overview(QWidget):
         self.timer.start(1500)
         self.refresh()
 
+    def open_guide(self, firmware):
+        from .guide import Guide
+
+        if self.guide or not self.button.isEnabled() or topology() != self.attached:
+            self.detect_change()
+            return
+        self.button.setEnabled(False)
+        self.guide = Guide(self, self.attached[0], firmware)
+        self.guide.finished.connect(self.resume)
+        self.guide.open()
+
+    def resume(self):
+        self.guide.deleteLater()
+        self.guide = None
+        self.button.setEnabled(True)
+        self.refresh()
+
     def detect_change(self):
         if self.button.isEnabled() and topology() != self.attached:
             self.refresh()
@@ -247,9 +282,12 @@ class Overview(QWidget):
         self.render_result(self.worker.result)
 
     def closeEvent(self, event):
+        if self.guide:
+            event.ignore()
+            return
+        self.closing = True
+        self.timer.stop()
         if self.worker.isRunning():
-            self.closing = True
-            self.timer.stop()
             self.last.setText("Finishing check before closing…")
             event.ignore()
         else:
@@ -258,6 +296,9 @@ class Overview(QWidget):
     def render_result(self, result):
         data = result or {}
         card = data.get("card")
+        ready = bool(card and len(self.attached) == 1 and self.attached[0][0] == self.worker.port)
+        self.provision.setEnabled(ready)
+        self.firmware.setEnabled(ready)
         layers = data.get("evidence", {})
         passed = sum(value == "pass" for value in layers.values())
         if not result:
