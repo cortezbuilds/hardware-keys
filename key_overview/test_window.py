@@ -97,6 +97,12 @@ class OverviewTests(unittest.TestCase):
         self.assertEqual(self.probe.call_count, 3)
         self.assertIn("Multiple", self.window.state.text())
 
+    def test_idle_close_stops_topology_watch(self):
+        self.assertTrue(self.window.timer.isActive())
+        self.assertTrue(self.window.close())
+        self.assertFalse(self.window.timer.isActive())
+        self.assertFalse(self.window.worker.isRunning())
+
     def test_slow_probe_prevents_overlap_and_finishes_before_close(self):
         pending = threading.Event()
         self.probe.side_effect = lambda *a, **kw: (pending.wait(2), fixture())[1]
