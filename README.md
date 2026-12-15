@@ -8,6 +8,8 @@ Can a low-cost ESP32-S3 sign a document, decrypt a file and authenticate SSH thr
 
 The ESP32-S3 lab runs [OpenPGP acceptance checks](acceptance/README.md) and [PIV signing through OpenSC](piv_lab/README.md). The [combined build](piv_lab/build.md) adds two lab patches to the pinned inputs below. The [button and LED guide](presence/README.md) separates the RAM wiring test from the OpenPGP interaction checks. See the [redacted hardware results](docs/presence-piv.md) for what was measured.
 
+The [two-board recovery lab](passkey_lab/README.md) pairs that PIV identity with a separate Pico FIDO board. The [hardware results](docs/recovery-fido.md) cover loss of the primary, username-free sign-in in Chromium and Brave, and deletion of the test passkey.
+
 ## Build history
 
 On the original image, Linux found both native USB interfaces. Standard CCID accepted a ten-byte slot-status request but timed out after three seconds. WebCCID answered. The [upstream report](https://github.com/polhenarejos/pico-openpgp/issues/57) and [SDK patch](https://github.com/polhenarejos/pico-keys-sdk/pull/43) explain how replies reached the wrong endpoint.
