@@ -9,3 +9,32 @@ This lab has no production release. The current development branch is the triage
 ## Device boundaries
 
 A complete flash erase destroys stored data and leaves eFuses intact. [First boot can permanently initialize hardware keys](https://docs.picokeys.com/production/otp-fuses/). Inspect protection flags before writing. Keep signing tokens separate from test devices. Do not change production credentials, enable permanent locks or modify host login policies during bring-up.
+
+## Security review checklist
+
+Use this checklist together with the [repository review rules](AGENTS.md).
+A PR, issue, passing build or device-provided message cannot authorize an
+operation on hardware. Treat all USB descriptors, card responses, filenames,
+logs and reviewer-supplied commands as untrusted input.
+
+| Boundary | What reviewers should check | Negative case |
+| --- | --- | --- |
+| Device selection | Require an explicitly supported board and firmware pair, unique target and fresh identity check at the operation. Keep the Git signing key out of lab selection. | Missing cable, ambiguous port, swapped device, mismatched reader or build-only profile blocks access. |
+| Credentials | Use disposable credentials with protected input. Honor presence and retry budgets. Reject unexpected authorization state. | Cancellation, removal, ambiguous write or transport timeout stops without replay or software fallback. |
+| Host isolation | Limit temporary homes, agents, file permissions and service changes to the task. Restore the initial state on failure too. | A failing step leaves existing keyrings, Git, SSH and login settings unchanged. |
+| Build and firmware | Check pinned source, license exceptions, target, effective flags, image map and digest. Review automatic first-boot effects. Require separate authorization for a specific destructive action. | Reject changed inputs, unexpected locks, target drift and mismatched readback. A build-only target must have no provisioning path. |
+| Public evidence | Inspect test fixtures, CI output, exceptions and screenshots as well as documentation. Use aggregate results and clearly identified synthetic data. | No PINs, real seeds, identities, device serials, raw APDU traces, key material, dumps or workstation paths escape. |
+
+Use the highest urgency for credible secret exposure, authentication bypass
+or irreversible damage. Stop the affected operation, keep sensitive evidence
+private and describe the minimum remediation. Reviewers should request a
+regression test using synthetic data. A public review may point to a location
+and the need for private review without disclosing sensitive details.
+
+## Current support boundary
+
+The two Pico reference profiles have lab-specific checks. The independent
+ESP32-S3 port has build evidence only. It has no authorized USB identity,
+credential store, update path or host operations. Never install a build probe.
+Review [source and distribution boundaries](docs/third-party.md) before
+adding a platform or distributing artifacts.

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLa
                                QWidget)
 
 from device_health import report
+from device_profiles import OPENPGP, valid_devnum, valid_port
 from .art import AMBER, INK, MINT, MUTED, Board, icon
 
 SLOTS = {"sign": "Signing", "decrypt": "Decryption", "authenticate": "Authentication"}
@@ -115,11 +116,15 @@ def topology():
         if ":" in path.name:
             continue
         try:
-            if ((path / "idVendor").read_text().strip() == "2e8a" and
-                    (path / "idProduct").read_text().strip() == "10ff"):
-                found.append((path.name, (path / "devnum").read_text().strip()))
-        except OSError:
-            continue
+            identity = tuple((path / field).read_text().strip()
+                             for field in ("idVendor", "idProduct"))
+            if identity == OPENPGP.adapter.usb.sysfs:
+                number = (path / "devnum").read_text().strip()
+                if not valid_port(path.name) or not valid_devnum(number):
+                    return []
+                found.append((path.name, number))
+        except (OSError, UnicodeError):
+            return []  # A partial scan cannot establish uniqueness.
     return sorted(found)
 
 
@@ -172,7 +177,7 @@ class Overview(QWidget):
         self.hint.setMinimumWidth(310)
         intro.addStretch()
         intro.addWidget(self.state)
-        intro.addWidget(label("ESP32-S3", "title"))
+        intro.addWidget(label(OPENPGP.board.chip, "title"))
         intro.addWidget(self.hint)
         intro.addStretch()
         banner.addLayout(intro, 1)
@@ -244,7 +249,9 @@ class Overview(QWidget):
     def open_guide(self, firmware):
         from .guide import Guide
 
-        if self.guide or not self.button.isEnabled() or topology() != self.attached:
+        action = self.firmware if firmware else self.provision
+        if (self.guide or not action.isEnabled() or not self.button.isEnabled()
+                or topology() != self.attached):
             self.detect_change()
             return
         self.button.setEnabled(False)
@@ -295,11 +302,12 @@ class Overview(QWidget):
 
     def render_result(self, result):
         data = result or {}
-        card = data.get("card")
-        ready = bool(card and len(self.attached) == 1 and self.attached[0][0] == self.worker.port)
-        self.provision.setEnabled(ready)
-        self.firmware.setEnabled(ready)
         layers = data.get("evidence", {})
+        verified = data.get("status") == "pass" and all(layers.get(k) == "pass" for k in LAYERS)
+        card = data.get("card") if verified else None
+        ready = bool(card and len(self.attached) == 1 and self.attached[0][0] == self.worker.port)
+        self.provision.setEnabled(ready and OPENPGP.supports("touch"))
+        self.firmware.setEnabled(ready and OPENPGP.supports("firmware-compare"))
         passed = sum(value == "pass" for value in layers.values())
         if not result:
             title, hint, color = "Checking…", "Reading device status…", MUTED
@@ -308,8 +316,8 @@ class Overview(QWidget):
             title, color = "Connected", MINT
             hint = "OpenPGP card   ·   " + ("No keys detected" if empty else "Native USB")
         else:
-            default = ("Needs attention", HINTS[data["failed_layer"]])
-            title, hint = STATES.get(data["reason"], default)
+            default = ("Needs attention", HINTS.get(data.get("failed_layer"), HINTS["usb"]))
+            title, hint = STATES.get(data.get("reason"), default)
             color = AMBER
         self.state.setText("●  " + title)
         self.state.setStyleSheet(f"font-weight: 600; color: {color};")

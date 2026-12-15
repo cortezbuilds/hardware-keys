@@ -3,9 +3,10 @@
 import hashlib
 import os
 from pathlib import Path
-import re
 import stat
 import subprocess
+
+from device_profiles import OPENPGP
 
 from . import ATR, require
 
@@ -35,9 +36,7 @@ def readers():
 def only_reader(found):
     require(len(found) == 1, "pcsc_reader_count")
     name = str(found[0])
-    # Never admit a line break or directive from an untrusted reader name.
-    require(re.fullmatch(r"(?:Pol Henarejos )?Pico (?:OpenPGP|Key) [a-zA-Z0-9 ._\[\]()-]+",
-                         name), "unexpected_reader")
+    require(OPENPGP.adapter.valid_reader(name), "unexpected_reader")
     return found[0]
 
 
@@ -61,7 +60,7 @@ def card_id(status, reader, serial):
     # GnuPG writes Reader and AID on the same colon-delimited line.
     rows = [line for line in status.splitlines() if line.startswith(b"Reader:")]
     require(len(rows) == 1, "gpg_reader_count")
-    aid = b"D276000124010304FFFE" + serial[:8].encode("ascii") + b"0000"
+    aid = OPENPGP.adapter.aid(serial).hex().upper().encode("ascii")
     expected = b"Reader:" + reader.encode("ascii") + b":AID:" + aid + b":openpgp-card:"
     require(rows[0] == expected, "gpg_card_mismatch")
     return aid

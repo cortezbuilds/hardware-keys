@@ -131,6 +131,15 @@ class Diagnostic(unittest.TestCase):
         self.assertEqual(self.failed("pcsc"), "reader_changed")
         self.gpg.assert_not_called()
 
+    def test_swap_with_same_aid_or_new_enumeration_blocks_agent(self):
+        for field, value in (("serial_number", SERIAL[:8] + "11111111"), ("address", 8)):
+            other = device()
+            setattr(other, field, value)
+            self.usb.core.find.side_effect = [[self.dev], [other]]
+            self.card.transmit.side_effect = [SELECTED, IDENTITY]
+            self.assertEqual(self.failed("usb"), "changed_target")
+        self.gpg.assert_not_called()
+
     def test_wrong_agent_identity_and_process_output_are_private(self):
         self.gpg.return_value.stdout = STATUS.replace(AID, b"0" * 32)
         self.failed("agent")

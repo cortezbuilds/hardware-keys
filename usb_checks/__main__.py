@@ -5,10 +5,11 @@ from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 import time
+
+from device_profiles import OPENPGP, UsbId, valid_devnum, valid_port
 
 from . import (CheckFailed, STANDARD, WEB, check_descriptors, require,
                select_openpgp, slot_status)
@@ -18,24 +19,28 @@ from . import middleware
 def devices():
     import usb.core
 
-    found = list(usb.core.find(find_all=True, idVendor=0x2E8A, idProduct=0x10FF))
+    identity = OPENPGP.adapter.usb
+    found = list(usb.core.find(find_all=True, idVendor=identity.vendor, idProduct=identity.product))
     require(len(found) <= 1, "multiple_targets")
     return found
 
 
 @contextmanager
-def target(port):
+def target(port, *, profile=OPENPGP):
+    require(profile == OPENPGP and profile.supports("openpgp"), "unsupported_profile")
+    require(valid_port(port), "wrong_usb_port")
     import usb.util
 
     found = devices()
     require(found, "missing_target")
     dev = found[0]
     try:
+        require(UsbId(dev.idVendor, dev.idProduct) == profile.adapter.usb, "invalid_usb_identity")
         topology = f"{dev.bus}-" + ".".join(map(str, dev.port_numbers or ()))
         require(topology == port, "wrong_usb_port")
         check_descriptors(dev.get_active_configuration())
-        require(re.fullmatch("[0-9A-F]{16}", dev.serial_number or "")
-                and int(dev.serial_number, 16), "invalid_usb_identity")
+        require(valid_devnum(str(dev.address)) and profile.adapter.valid_serial(dev.serial_number),
+                "invalid_usb_identity")
         yield dev
     finally:
         # PyUSB releases all claimed interfaces even if the second claim,

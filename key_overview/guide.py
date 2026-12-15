@@ -2,11 +2,12 @@
 
 from functools import partial
 from pathlib import Path
-import re
 
 from PySide6.QtCore import QThread, QTimer, Qt
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QFileDialog, QPushButton,
                                QVBoxLayout)
+
+from device_profiles import OPENPGP
 
 from . import firmware as fw, provision, readback, window
 from .art import AMBER, MINT, icon
@@ -34,6 +35,8 @@ REASONS = {
 
 
 def rehearse(target, path):
+    if target.profile != OPENPGP or not target.profile.supports("firmware-compare"):
+        raise fw.FirmwareError("target")
     image = fw.verify(path, target.chip)
     fw.simulate(image, target.chip)
 
@@ -82,13 +85,13 @@ class Guide(QDialog):
         top.addStretch()
         self.step = label("1  /  3", "eyebrow")
         top.addWidget(self.step)
-        self.select = button(f"Select ESP32-S3    ·    Native USB {identity[0]}", "choice")
+        self.select = button(f"Select {fw.TARGET}    ·    Native USB {identity[0]}", "choice")
         self.select.clicked.connect(self.choose)
         layout.addWidget(self.select)
         details = panel(layout)
         details.setSpacing(10)
         if firmware:
-            details.addWidget(label("Reviewed application   ·   ESP32-S3", "section"))
+            details.addWidget(label(f"Reviewed application   ·   {fw.TARGET}", "section"))
             source = label(fw.SOURCE, "hint")
             source.setWordWrap(True)
             details.addWidget(source)
@@ -222,7 +225,7 @@ class Guide(QDialog):
             return
         elif self.stage == "select":
             self.target = job.value
-            self.select.setText(f"Selected    ·    ESP32-S3    /    Native USB {self.identity[0]}")
+            self.select.setText(f"Selected    ·    {self.target.chip}    /    Native USB {self.identity[0]}")
             self.step.setText("2  /  3")
             self.enable_options(True)
             if self.firmware:
@@ -236,7 +239,7 @@ class Guide(QDialog):
                                   "requirement. Applying the change opens protected PIN entry.")
         elif self.stage == "simulate":
             self.step.setText("3  /  3")
-            if self.serial and re.fullmatch(r"/dev/ttyACM[0-9]+", self.serial):
+            if self.target.profile.board.valid_bridge_node(self.serial):
                 self.note.setText(f"Compatible image. Simulation passed. Comparing via {self.serial} "
                                   "will restart the board and interrupt card sessions. "
                                   "No flash writes.")

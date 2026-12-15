@@ -12,6 +12,8 @@ from hashlib import sha256
 import os
 import re
 
+from device_profiles import FIDO
+
 
 ES256 = -7
 DISABLE_U2F_FALLBACK = 2
@@ -104,7 +106,7 @@ def _blob(api, field, *args, limit=16384, optional=False):
 def _retries(api, dev):
     retries = c.c_int()
     _ok(api.fido_dev_get_retry_count(dev, c.byref(retries)), "retry-check")
-    _require(retries.value == 8, "retries")  # Pico FIDO MAX_PIN_RETRIES
+    _require(retries.value == FIDO.adapter.pin_retries, "retries")
 
 
 def _exchange(api, path, guard, operation, request, pin):

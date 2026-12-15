@@ -7,6 +7,7 @@ from hashlib import sha256
 import os
 import subprocess
 
+from device_profiles import OPENPGP, Profile
 from usb_checks import ATR, SELECT, middleware
 from usb_checks.__main__ import target as usb_target
 
@@ -17,7 +18,11 @@ class Target:
     devnum: str = field(repr=False)
     touch: tuple[bool, bool, bool]  # signing, decryption, authentication
     _binding: bytes = field(repr=False)
-    chip = "ESP32-S3"  # supported lab profile, not silicon attestation
+    profile: Profile = OPENPGP
+
+    @property
+    def chip(self):
+        return self.profile.board.chip  # selected board, no silicon attestation
 
     def same_card(self, other: "Target") -> bool:
         """For an expected board restart only. Writes require exact equality."""
@@ -117,7 +122,7 @@ def _read(port, devnum, card, serial, reader):
     def get(tag):
         return _send(card, [0, 0xCA, 0, tag, 0])
 
-    _require(get(0x4F) == bytes.fromhex("D276000124010304FFFE" + serial[:8] + "0000"), "target")
+    _require(get(0x4F) == OPENPGP.adapter.aid(serial), "target")
     keys = get(0xC5)
     slots = {keys[i:i+20] for i in range(0, 60, 20)}
     _require(len(keys) == 60 and len(slots) == 3 and bytes(20) not in slots, "unsupported")
@@ -138,12 +143,14 @@ def inspect_target(port: str, devnum: str) -> Target:
 
 
 def recheck(target: Target) -> None:
+    _require(target.profile == OPENPGP, "unsupported")
     _require(inspect_target(target.port, target.devnum) == target, "changed")
 
 
 @_guard("target")
 def apply(target: Target, role: int, enabled: bool) -> None:
     """One explicit operation, never automatically retry or roll back a write."""
+    _require(target.profile == OPENPGP and target.profile.supports("touch"), "unsupported")
     _require(type(role) is int and 0 <= role < 3 and type(enabled) is bool
              and target.touch[role] != enabled, "unsupported")
     flags = list(target.touch)

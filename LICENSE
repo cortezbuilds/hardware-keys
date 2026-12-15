@@ -1,0 +1,34 @@
+# Licensing
+
+Cortez Builds and the respective contributors retain copyright. The following
+grants apply to their original software in this repository.
+
+| Scope | SPDX identifier | Terms |
+| --- | --- | --- |
+| Host tools, desktop application, adapters, browser client, scripts and tests outside `firmware/` | `GPL-3.0-only` | [GNU General Public License, version 3 only](LICENSES/GPL-3.0-only.txt) |
+| The ESP32-S3 port, build tooling and tests under `firmware/` | `MPL-2.0` | [Mozilla Public License, version 2.0](LICENSES/MPL-2.0.txt) |
+
+For the GPL-covered software, you may redistribute and modify it under version
+3 of the GNU General Public License as published by the Free Software
+Foundation. It is provided without any warranty, including the implied
+warranties of merchantability and fitness for a particular purpose. See the
+full license above.
+
+For the MPL-covered files, this Source Code Form is subject to the terms of
+the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed
+with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+These scopes are separate. A recipient cannot choose either license for
+the entire repository. When distributing binaries, include the appropriate
+licenses, notices and corresponding source or source access required by
+each license. Preserve the terms of third-party components.
+
+## Exceptions
+
+The Pico OpenPGP patches `piv_lab/opensc-identity.patch` and
+`presence/openpgp-window.patch` remain under [AGPLv3](piv_lab/AGPL-3.0.txt).
+Upstream works, license texts, third-party excerpts and dependencies retain
+their own terms. See the [dependency inventory](docs/third-party.md).
+
+These software grants do not license separate physical designs or grant
+trademark rights. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -4,11 +4,12 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import re
 import stat
 import subprocess
 import sys
 import time
+
+from device_profiles import OPENPGP, valid_devnum, valid_port
 
 from . import firmware as fw
 
@@ -35,8 +36,8 @@ def devices(vendor, product):
 
 def bridge(serial):
     """Require an explicit local device node and the only supported USB bridge."""
-    require(re.fullmatch(r"/dev/ttyACM[0-9]+", serial), "bridge")
-    adapters = devices("1a86", "55d3")
+    require(OPENPGP.board.valid_bridge_node(serial), "bridge")
+    adapters = devices(*OPENPGP.board.bridge.sysfs)
     require(len(adapters) == 1, "bridge")
     path = Path(serial)
     node = path.lstat()
@@ -49,14 +50,15 @@ def bridge(serial):
 
 
 def native():
-    devices_now = devices("2e8a", "10ff")
+    devices_now = devices(*OPENPGP.adapter.usb.sysfs)
     if not devices_now:
         return None
     require(len(devices_now) == 1)
     device = devices_now[0]
     serial = (device / "serial").read_text().strip()
-    require(re.fullmatch("[0-9A-Fa-f]{16}", serial))
-    return [device.name, (device / "devnum").read_text().strip(), serial]
+    number = (device / "devnum").read_text().strip()
+    require(valid_port(device.name) and valid_devnum(number) and OPENPGP.adapter.valid_serial(serial))
+    return [device.name, number, serial]
 
 
 def _wait(present):
@@ -75,18 +77,18 @@ def _compare_rom(esp, api, serial, adapter, before):
         esp.connect(attempts=1, warnings=False)
         _wait(False)
         require(bridge(serial) == adapter, "bridge")
-        require(esp.get_chip_id() == 9 and not esp.secure_download_mode
+        require(esp.get_chip_id() == OPENPGP.board.rom_id and not esp.secure_download_mode
                 and not esp.sync_stub_detected and not esp.get_secure_boot_enabled()
                 and not esp.get_flash_encryption_enabled())
         mac = bytes(esp.read_mac())
-        require(len(mac) == 6 and mac not in (bytes(6), b"\xff" * 6)
-                and before[2][:12].upper() == mac[::-1].hex().upper())
+        require(OPENPGP.adapter.matches_mac(before[2], mac))
         api.attach_flash(esp)
-        require(api.detect_flash_size(esp) == "16MB", "layout")
+        require(api.detect_flash_size(esp) == OPENPGP.board.physical_flash, "layout")
         esp.change_baud(460800)
         for offset, size, digest in (*PARTS, (fw.OFFSET, fw.SIZE, fw.DIGEST)):
             require(native() is None and bridge(serial) == adapter)
-            block = api.read_flash(esp, offset, size, flash_size="16MB", no_progress=True)
+            block = api.read_flash(esp, offset, size, flash_size=OPENPGP.board.physical_flash,
+                                   no_progress=True)
             require(len(block) == size and sha256(block).hexdigest() == digest,
                     "installed" if offset == fw.OFFSET else "layout")
     finally:
@@ -96,6 +98,7 @@ def _compare_rom(esp, api, serial, adapter, before):
 
 
 def _run(path, serial, adapter, before):
+    require(OPENPGP.supports("firmware-compare"))
     # Reopen the selection and repeat the simulation before any serial I/O.
     fw.simulate(fw.verify(Path(path), fw.TARGET), fw.TARGET)
     import esptool
@@ -113,7 +116,8 @@ def _run(path, serial, adapter, before):
 def compare(target, path, serial):
     from . import provision
 
-    require(target.chip == fw.TARGET)
+    require(target.profile == OPENPGP and target.profile.supports("firmware-compare")
+            and target.chip == fw.TARGET)
     provision.recheck(target)
     try:
         adapter = bridge(serial)

@@ -7,6 +7,7 @@ from yubikit.core.smartcard import ApduError, SW, SmartCardConnection
 from yubikit.piv import PivSession, SLOT
 
 from acceptance.isolation import require
+from device_profiles import OPENPGP
 from usb_checks import ATR, SELECT, middleware
 from usb_checks.__main__ import target
 
@@ -26,6 +27,7 @@ class Connection(SmartCardConnection):
 
 @contextmanager
 def board(port, fingerprints):
+    require(OPENPGP.supports("piv"), "unsupported-profile")
     with target(port) as dev:
         serial = dev.serial_number
     reader = middleware.only_reader(middleware.readers())
@@ -37,8 +39,7 @@ def board(port, fingerprints):
         _, status = link.send_and_receive(SELECT)
         require(status == SW.OK, "wrong-application")
         aid, status = link.send_and_receive(bytes.fromhex("00ca004f00"))
-        require(status == SW.OK and aid.hex().upper() ==
-                "D276000124010304FFFE" + serial[:8] + "0000", "wrong-device")
+        require(status == SW.OK and aid == OPENPGP.adapter.aid(serial), "wrong-device")
         keys, status = link.send_and_receive(bytes.fromhex("00ca00c500"))
         require(status == SW.OK and len(fingerprints) == 3 and
                 keys == bytes.fromhex("".join(fingerprints)), "wrong-openpgp-keys")

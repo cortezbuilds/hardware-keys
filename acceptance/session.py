@@ -11,6 +11,8 @@ import termios
 import time
 import tty
 
+from device_profiles import OPENPGP
+
 from . import checks
 from .isolation import Stop, agent_socket, environment, private, require, stop_agent
 
@@ -36,12 +38,15 @@ def attached(bus=Path("/sys/bus/usb/devices")):
             continue
         vidpid = tuple((path / field).read_text().strip().lower()
                        for field in ("idVendor", "idProduct"))
-        if vidpid == ("2e8a", "10ff"):
-            serial = (path / "serial").read_text().strip()
-            native.append(hashlib.sha256(f"{path.name}/{serial}".encode()).hexdigest())
-        if vidpid == ("1a86", "55d3"):
+        if vidpid == OPENPGP.adapter.usb.sysfs:
+            native.append(path)
+        if vidpid == OPENPGP.board.bridge.sysfs:
             bridge.append(path.name)
     require(len(native) <= 1 and len(bridge) <= 1, "ambiguous-usb")
+    if native:
+        serial = (native[0] / "serial").read_text().strip()
+        require(OPENPGP.adapter.valid_serial(serial), "wrong-usb")
+        native = [hashlib.sha256(f"{native[0].name}/{serial}".encode()).hexdigest()]
     return native, bridge
 
 
