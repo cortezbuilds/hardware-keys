@@ -40,5 +40,10 @@ Reject unrecognized active records, a changed ROM identity or store handle,
 and any fallback to host readers. Its flash is unencrypted. A zero-length
 name is a reusable tombstone and deletion can leave residual data. Never
 use a real credential. There is no general provisioning or update path.
+The [Phase C measurements](docs/combined.md) have no device profile.
+Keep the test USB bindings, synthetic timers and partial links off devices.
+Require independent evidence of entropy, persistence, presence and removal
+handling before enabling a combined target.
+
 Review [source and distribution boundaries](docs/third-party.md) before
 adding a platform or distributing artifacts.

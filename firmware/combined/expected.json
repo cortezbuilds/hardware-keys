@@ -1,0 +1,27 @@
+{
+  "three": {
+    "text": 288102,
+    "data": 98,
+    "bss": 24205,
+    "pke_buffer_storage": 1308,
+    "applet_session_scratch": 3160
+  },
+  "four": {
+    "text": 292780,
+    "data": 98,
+    "bss": 24231,
+    "pke_buffer_storage": 1308,
+    "applet_session_scratch": 3160
+  },
+  "static_frames": {
+    "dec": 5024,
+    "indcpa_enc": 13200,
+    "largest_oath": 272
+  },
+  "littlefs": {
+    "three_empty": 20480,
+    "four_empty": 20480,
+    "four_populated": 24576,
+    "four_deleted": 24576
+  }
+}

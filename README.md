@@ -17,6 +17,10 @@ The original CanoKey Core probe remains build-only. The separate
 HOTP and TOTP answers, cold recovery and logical cleanup. This is a
 fixture-only command-line target. The desktop still uses the reference profiles.
 
+The [combined firmware assessment](docs/combined.md) keeps these three
+roles separate. USB transport and applet checks ran in simulation. The
+combined target has no installable image or enabled host operations.
+
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses
 GPL-3.0-only and the original firmware port uses MPL-2.0. See the
