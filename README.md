@@ -18,8 +18,10 @@ HOTP and TOTP answers, cold recovery and logical cleanup. This is a
 fixture-only command-line target. The desktop still uses the reference profiles.
 
 The [combined firmware assessment](docs/combined.md) keeps these three
-roles separate. USB transport and applet checks ran in simulation. The
-combined target has no installable image or enabled host operations.
+roles separate. The [Batch 1 probe](firmware/integration/README.md) links
+the restricted crypto provider and worker for ESP32-S3. Applet and transport
+tests ran in simulation. The combined target has no installation path or
+enabled host operations.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses

@@ -184,6 +184,11 @@ not authorize hardware changes.
 | 5 | [#62](https://github.com/cortezbuilds/hardware-keys/issues/62) | Exercise coexistence, removal, reset and cold recovery. |
 | 6 | [#63](https://github.com/cortezbuilds/hardware-keys/issues/63) | Validate the combined desktop adapter and GUI. |
 
+[Batch 1 results](../firmware/integration/README.md) cover the platform
+services, restricted command set, worker and two matching offline builds.
+The three-board decision remains in effect. Physical measurements and
+cross-transport acceptance are pending.
+
 ## Later optional work
 
 ### [N18 · Evaluate hybrid and post-quantum support](https://github.com/cortezbuilds/hardware-keys/issues/35)

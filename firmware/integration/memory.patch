@@ -1,0 +1,27 @@
+--- a/canokey-crypto/src/sha.c
++++ b/canokey-crypto/src/sha.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds S3 integration lab, 2026-12-16.
+@@ -2,0 +4 @@
++#include <stdlib.h>
+@@ -9 +11 @@
+-    if ((call) != PSA_SUCCESS) return;                                                                                 \
++    if ((call) != PSA_SUCCESS) abort();                                                                                 \
+--- a/canokey-crypto/src/block-cipher.c
++++ b/canokey-crypto/src/block-cipher.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds S3 integration lab, 2026-12-16.
+@@ -2,0 +4 @@
++#include <aes.h>
+@@ -10 +12 @@
+-  if (cfg->block_size % 8 != 0 || cfg->in_size % cfg->block_size != 0) return -1;
++  if (cfg->block_size != AES_BLOCK_SIZE || cfg->in_size % cfg->block_size != 0) return -1;
+@@ -12 +14 @@
+-  uint8_t buf_in[cfg->block_size], iv_buf[cfg->block_size];
++  uint8_t buf_in[AES_BLOCK_SIZE], iv_buf[AES_BLOCK_SIZE];
+@@ -63 +65 @@
+-  if (cfg->block_size % 8 != 0 || cfg->in_size % cfg->block_size != 0) return -1;
++  if (cfg->block_size != AES_BLOCK_SIZE || cfg->in_size % cfg->block_size != 0) return -1;
+@@ -65 +67 @@
+-  uint8_t buf_in[cfg->block_size], iv_buf[cfg->block_size];
++  uint8_t buf_in[AES_BLOCK_SIZE], iv_buf[AES_BLOCK_SIZE];

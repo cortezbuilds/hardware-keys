@@ -87,6 +87,26 @@ typing-extensions 4.13.2 (PSF-2.0). Their wheels carry `LICENSE.txt`,
 measurement scripts and results without upstream source trees, wheels or
 compiled binaries.
 
+## Integration Batch 1
+
+The [S3 integration probe](../firmware/integration/README.md) reuses the
+Phase A revisions, Phase B OATH counter change and Phase C gitlinks,
+TinyCBOR, littlefs and generator wheels above. Use the Apache-2.0 option
+for TF-PSA-Crypto and its framework. The [source list](../firmware/integration/crypto.cmake)
+omits the upstream Ed25519 patch and the weak random implementation.
+Preserve the MIT notices in `rand.h` and `src/hmac.c`. The post-quantum
+gitlinks remain pinned inputs. No post-quantum operation enters the probe.
+
+The [policy patch](../firmware/integration/policy/core.patch) edits
+CanoKey Core and Crypto. The [memory patch](../firmware/integration/memory.patch)
+edits Crypto's SHA and block cipher wrappers. The [fixture patch](../firmware/integration/harness.patch)
+adjusts Core's packing guard and two local Phase C test files. All modified
+upstream files retain their notices and Apache-2.0 terms with dated change
+markers. Original port and test code remains MPL-2.0. Keep the
+[Apache license](../LICENSES/CanoKey-Apache-2.0.txt) and the component
+notices above. This change distributes patches, port code and measurements.
+Upstream trees, wheels, firmware and test executables stay local.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)

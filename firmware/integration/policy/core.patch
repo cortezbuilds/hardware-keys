@@ -1,0 +1,1155 @@
+# SPDX-License-Identifier: Apache-2.0
+# CanoKey Core and canokey-crypto, modified by Cortez Builds 2026-12-16.
+--- a/canokey-crypto/src/ecc.c
++++ b/canokey-crypto/src/ecc.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -6 +6,0 @@
+-#include <sm3.h>
+@@ -9,2 +9,3 @@
+-const uint8_t SM2_ID_DEFAULT[] = {0x10, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,
+-                                  0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38};
++#ifndef USE_MBEDCRYPTO
++#error "P-256 integration requires the Mbed TLS backend"
++#endif
+@@ -19,4 +19,0 @@
+-typedef unsigned char K__ed25519_signature[64];
+-typedef unsigned char K__ed25519_public_key[32];
+-typedef unsigned char K__ed25519_secret_key[32];
+-typedef unsigned char K__x25519_key[32];
+@@ -26,3 +22,0 @@
+-    [SECP256K1] = MBEDTLS_ECP_DP_SECP256K1,
+-    [SECP384R1] = MBEDTLS_ECP_DP_SECP384R1,
+-    [SECP521R1] = MBEDTLS_ECP_DP_SECP521R1,
+@@ -30,0 +25 @@
++#if 0 // Integration excludes the SM2 group and helpers
+@@ -257 +252,3 @@
+-
++#endif
++
++#if 0 // Integration excludes the generic curve dispatcher
+@@ -373,0 +371,21 @@
++#endif
++int ecc_generate(key_type_t type, ecc_key_t *key) {
++  return type == SECP256R1 ? K__short_weierstrass_generate(type, key) : -1;
++}
++
++int ecc_verify_private_key(key_type_t type, ecc_key_t *key) {
++  return type == SECP256R1 && K__short_weierstrass_verify_private_key(type, key) == 1;
++}
++
++int ecc_complete_key(key_type_t type, ecc_key_t *key) {
++  return type == SECP256R1 ? K__short_weierstrass_complete_key(type, key) : -1;
++}
++
++int ecc_sign(key_type_t type, const ecc_key_t *key, const uint8_t *digest, size_t len, uint8_t *sig) {
++  if (type != SECP256R1 || len != 32) return -1;
++  return K__short_weierstrass_sign(type, key, digest, len, sig);
++}
++
++int ecdh(key_type_t type, const uint8_t *priv_key, const uint8_t *receiver_pub_key, uint8_t *out) {
++  return type == SECP256R1 ? K__short_weierstrass_ecdh(type, priv_key, receiver_pub_key, out) : -1;
++}
+@@ -424,0 +443 @@
++#if 0 // Integration excludes SM2 identity hashing
+@@ -448,0 +468 @@
++#endif
+@@ -452,27 +472 @@
+-  if (type == SM2) {
+-    int res = 0;
+-    mbedtls_ecp_group grp = {};
+-    mbedtls_ecp_point x1y1p = {};
+-    int mres = 0;
+-    mbedtls_mpi k = {};
+-    mbedtls_mpi_init(&k);
+-    mbedtls_ecp_point_init(&x1y1p);
+-    mbedtls_ecp_group_init(&grp);
+-    mres = LOAD_GROUP_A(sm2);
+-    do {
+-      res = mbed_gen_random_upto(&k, &grp.N);
+-      if (res) goto out;
+-      res = -1;
+-      mres = mbedtls_ecp_mul(&grp, &x1y1p, &k, &grp.G, mbedtls_rnd, NULL);
+-      if (mres) goto out;
+-    } while (!mbedtls_mpi_cmp_mpi(&k, &grp.N));
+-    res = 0;
+-    mbedtls_mpi_write_binary(&k, key->pri, SM2_INT_SIZE_BYTES);
+-    mbedtls_mpi_write_binary(&x1y1p.X, key->pub, SM2_INT_SIZE_BYTES);
+-    mbedtls_mpi_write_binary(&x1y1p.Y, key->pub + SM2_INT_SIZE_BYTES, SM2_INT_SIZE_BYTES);
+-  out:
+-    mbedtls_ecp_point_free(&x1y1p);
+-    mbedtls_mpi_free(&k);
+-    mbedtls_ecp_group_free(&grp);
+-    return res;
+-  }
++  if (type != SECP256R1) return -1;
+@@ -483,4 +477,4 @@
+-  mbedtls_ecp_gen_key(grp_id[type], &keypair, mbedtls_rnd, NULL);
+-  mbedtls_mpi_write_binary(&keypair.d, key->pri, PRIVATE_KEY_LENGTH[type]);
+-  mbedtls_mpi_write_binary(&keypair.Q.X, key->pub, PRIVATE_KEY_LENGTH[type]);
+-  mbedtls_mpi_write_binary(&keypair.Q.Y, key->pub + PRIVATE_KEY_LENGTH[type], PRIVATE_KEY_LENGTH[type]);
++  int fail = mbedtls_ecp_gen_key(grp_id[type], &keypair, mbedtls_rnd, NULL) != 0 ||
++             mbedtls_mpi_write_binary(&keypair.d, key->pri, 32) != 0 ||
++             mbedtls_mpi_write_binary(&keypair.Q.X, key->pub, 32) != 0 ||
++             mbedtls_mpi_write_binary(&keypair.Q.Y, key->pub + 32, 32) != 0;
+@@ -488,0 +483,4 @@
++  if (fail) {
++    memzero(key, sizeof(*key));
++    return -1;
++  }
+@@ -503,7 +501,2 @@
+-  if (type == SM2) {
+-    LOAD_GROUP_A(sm2);
+-  } else {
+-    mbedtls_ecp_group_load(&grp, grp_id[type]);
+-  }
+-  mbedtls_mpi_read_binary(&d, key->pri, PRIVATE_KEY_LENGTH[type]);
+-  int res = mbedtls_ecp_check_privkey(&grp, &d) == 0 ? 1 : 0;
++  int res = type == SECP256R1 && mbedtls_ecp_group_load(&grp, grp_id[type]) == 0 &&
++            mbedtls_mpi_read_binary(&d, key->pri, 32) == 0 && mbedtls_ecp_check_privkey(&grp, &d) == 0;
+@@ -530,9 +523,5 @@
+-  if (type == SM2) {
+-    LOAD_GROUP_A(sm2);
+-  } else {
+-    mbedtls_ecp_group_load(&grp, grp_id[type]);
+-  }
+-  mbedtls_mpi_read_binary(&d, key->pri, PRIVATE_KEY_LENGTH[type]);
+-  mbedtls_ecp_mul(&grp, &pnt, &d, &grp.G, mbedtls_rnd, NULL);
+-  mbedtls_mpi_write_binary(&pnt.X, key->pub, PRIVATE_KEY_LENGTH[type]);
+-  mbedtls_mpi_write_binary(&pnt.Y, key->pub + PRIVATE_KEY_LENGTH[type], PRIVATE_KEY_LENGTH[type]);
++  int fail = type != SECP256R1 || mbedtls_ecp_group_load(&grp, grp_id[type]) != 0 ||
++             mbedtls_mpi_read_binary(&d, key->pri, 32) != 0 || mbedtls_ecp_check_privkey(&grp, &d) != 0 ||
++             mbedtls_ecp_mul(&grp, &pnt, &d, &grp.G, mbedtls_rnd, NULL) != 0 ||
++             mbedtls_mpi_write_binary(&pnt.X, key->pub, 32) != 0 ||
++             mbedtls_mpi_write_binary(&pnt.Y, key->pub + 32, 32) != 0;
+@@ -542,0 +532,4 @@
++  if (fail) {
++    memzero(key, sizeof(*key));
++    return -1;
++  }
+@@ -553,9 +546 @@
+-  if (type == SM2) {
+-    mbedtls_mpi bn;
+-    mbedtls_mpi_init(&bn);
+-    mbedtls_mpi_read_binary(&bn, key->pri, PRIVATE_KEY_LENGTH[type]);
+-    size_t sig_len = 64;
+-    int ret = sm2_mbedtls_dsa_sign(0, &bn, data_or_digest, len, sig, &sig_len);
+-    mbedtls_mpi_free(&bn);
+-    return ret;
+-  }
++  if (type != SECP256R1 || len != 32) return -1;
+@@ -570,9 +555,4 @@
+-  mbedtls_ecp_group_load(&grp, grp_id[type]);
+-  mbedtls_mpi_read_binary(&d, key->pri, PRIVATE_KEY_LENGTH[type]);
+-  if (type == SECP521R1) {
+-    mbedtls_ecdsa_sign(&grp, &r, &s, &d, data_or_digest + 1, PRIVATE_KEY_LENGTH[type] - 1, mbedtls_rnd, NULL);
+-  } else {
+-    mbedtls_ecdsa_sign(&grp, &r, &s, &d, data_or_digest, PRIVATE_KEY_LENGTH[type], mbedtls_rnd, NULL);
+-  }
+-  mbedtls_mpi_write_binary(&r, sig, PRIVATE_KEY_LENGTH[type]);
+-  mbedtls_mpi_write_binary(&s, sig + PRIVATE_KEY_LENGTH[type], PRIVATE_KEY_LENGTH[type]);
++  int fail = mbedtls_ecp_group_load(&grp, grp_id[type]) != 0 ||
++             mbedtls_mpi_read_binary(&d, key->pri, 32) != 0 || mbedtls_ecp_check_privkey(&grp, &d) != 0 ||
++             mbedtls_ecdsa_sign(&grp, &r, &s, &d, data_or_digest, len, mbedtls_rnd, NULL) != 0 ||
++             mbedtls_mpi_write_binary(&r, sig, 32) != 0 || mbedtls_mpi_write_binary(&s, sig + 32, 32) != 0;
+@@ -583,0 +564,4 @@
++  if (fail) {
++    memzero(sig, 64);
++    return -1;
++  }
+@@ -605,6 +589,2 @@
+-  int mres;
+-  if (type == SM2) {
+-    mres = LOAD_GROUP_A(sm2);
+-  } else {
+-    mres = mbedtls_ecp_group_load(&grp, grp_id[type]);
+-  }
++  if (type != SECP256R1) goto cleanup;
++  int mres = mbedtls_ecp_group_load(&grp, grp_id[type]);
+@@ -638,0 +619 @@
++#if 0 // Integration excludes Ed25519 and X25519
+@@ -919,0 +901 @@
++#endif
+--- a/src/key.c
++++ b/src/key.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -13 +13,0 @@
+-// OpenPGP algorithms first; SM2 is retained last for PIV's curve OID.
+@@ -16,9 +15,0 @@
+-    [SECP256K1] = {6, 0x00, 0x2B, 0x81, 0x04, 0x00, 0x0A},
+-    [SECP384R1] = {6, 0x00, 0x2B, 0x81, 0x04, 0x00, 0x22},
+-    [ED25519] = {10, 0x16, 0x2B, 0x06, 0x01, 0x04, 0x01, 0xDA, 0x47, 0x0F, 0x01},
+-    [X25519] = {11, 0x12, 0x2B, 0x06, 0x01, 0x04, 0x01, 0x97, 0x55, 0x01, 0x05, 0x01},
+-    [RSA2048] = {6, 0x01, 0x08, 0x00, 0x00, 0x20, 0x02},
+-    [RSA3072] = {6, 0x01, 0x0C, 0x00, 0x00, 0x20, 0x02},
+-    [RSA4096] = {6, 0x01, 0x10, 0x00, 0x00, 0x20, 0x02},
+-    [SECP521R1] = {6, 0x00, 0x2B, 0x81, 0x04, 0x00, 0x23},
+-    [SM2] = {9, 0x00, 0x2A, 0x81, 0x1C, 0xCF, 0x55, 0x01, 0x82, 0x2D},
+@@ -38 +29 @@
+-  if (!IS_SHORT_WEIERSTRASS(type)) return -1;
++  if (type != SECP256R1) return -1;
+@@ -47,31 +38,2 @@
+-  if (type >= KEY_TYPE_PKC_END) return -1;
+-  const size_t key_len = PUBLIC_KEY_LENGTH[type];
+-
+-  switch (type) {
+-  case SECP256R1:
+-  case SECP256K1:
+-  case SECP384R1:
+-  case SM2:
+-    return (include_length ? 1 : 0) + 3 + key_len;
+-
+-  case SECP521R1:
+-    return (include_length ? 2 : 0) + 4 + key_len;
+-
+-  case ED25519:
+-  case X25519:
+-    return (include_length ? 1 : 0) + 2 + key_len;
+-
+-  case RSA2048:
+-  case RSA3072:
+-  case RSA4096:
+-    return (include_length ? 3 : 0) + 6 + key_len + E_LENGTH;
+-
+-  case MLDSA65:
+-    return (include_length ? 3 : 0) + 4 + key_len;
+-
+-  case MLKEM768:
+-    return (include_length ? 3 : 0) + 4 + key_len;
+-
+-  default:
+-    return -1;
+-  }
++  if (type != SECP256R1) return -1;
++  return (include_length ? 1 : 0) + 3 + PUBLIC_KEY_LENGTH[SECP256R1];
+@@ -83 +45 @@
+-  if ((unsigned)key->meta.type >= KEY_TYPE_PKC_END) {
++  if (key->meta.type != SECP256R1) {
+@@ -89,6 +51 @@
+-  switch (key->meta.type) {
+-  case SECP256R1:
+-  case SECP256K1:
+-  case SECP384R1:
+-  case SECP521R1:
+-  case SM2: {
++  {
+@@ -106,3 +63,3 @@
+-    break;
+-  }
+-
++  }
++
++#if 0 // Integration excludes other public key encodings
+@@ -179,0 +137 @@
++#endif
+@@ -199 +157 @@
+-    if (tag != 0xAA && tag != 0xAB) return 0;
++    if (tag != 0xAA && tag != 0xAB) return KEY_ERR_DATA;
+@@ -208,0 +167 @@
++#if 0 // Integration excludes private key import
+@@ -620,0 +580 @@
++#endif
+@@ -623 +583,5 @@
+-  return read_attr(path, KEY_META_ATTR, meta, sizeof(key_meta_t));
++  int n = read_attr(path, KEY_META_ATTR, meta, sizeof(*meta));
++  if (n < 0) return n;
++  if (n != sizeof(*meta) || meta->type != (strcmp(path, "piv-k9b") == 0 ? AES192 : SECP256R1))
++    return LFS_ERR_CORRUPT;
++  return n;
+@@ -666,0 +631,4 @@
++  if (key->meta.type != SECP256R1 || ecc_generate(SECP256R1, &key->ecc) < 0) {
++    memzero(key, sizeof(*key));
++    return -1;
++  }
+@@ -668,24 +636,5 @@
+-
+-  if (IS_ECC(key->meta.type)) {
+-    if (ecc_generate(key->meta.type, &key->ecc) < 0) {
+-      memzero(key, sizeof(ck_key_t));
+-      return -1;
+-    }
+-    return 0;
+-  } else if (IS_RSA(key->meta.type)) {
+-    if (rsa_generate_key(&key->rsa, PUBLIC_KEY_LENGTH[key->meta.type] * 8) < 0) {
+-      memzero(key, sizeof(ck_key_t));
+-      return -1;
+-    }
+-    return 0;
+-  } else if (IS_MLDSA(key->meta.type)) {
+-    random_buffer(key->mldsa.seed, sizeof(key->mldsa.seed));
+-    if (ml_dsa_65_seed_to_tr(key->mldsa.tr, key->mldsa.seed) < 0) {
+-      memzero(key, sizeof(ck_key_t));
+-      return -1;
+-    }
+-    return 0;
+-  } else if (IS_MLKEM(key->meta.type)) {
+-    random_buffer(key->mlkem.seed, sizeof(key->mlkem.seed));
+-    return 0;
+-  } else {
++  return 0;
++}
++
++int ck_sign(const ck_key_t *key, const uint8_t *input, size_t input_len, uint8_t *sig) {
++  if (key->meta.type != SECP256R1 || ecc_sign(SECP256R1, &key->ecc, input, input_len, sig) < 0)
+@@ -693,32 +642,2 @@
+-  }
+-}
+-
+-int ck_sign(const ck_key_t *key, const uint8_t *input, size_t input_len, uint8_t *sig) {
+-  DBG_MSG("Data: ");
+-  PRINT_HEX(input, input_len);
+-  if (IS_ECC(key->meta.type)) {
+-    DBG_MSG("Private Key: ");
+-    PRINT_HEX(key->ecc.pri, PRIVATE_KEY_LENGTH[key->meta.type]);
+-    DBG_MSG("Public Key: ");
+-    PRINT_HEX(key->ecc.pub, PUBLIC_KEY_LENGTH[key->meta.type]);
+-    if (ecc_sign(key->meta.type, &key->ecc, input, input_len, sig) < 0) {
+-      ERR_MSG("ECC signing failed\n");
+-      DBG_KEY_META(&key->meta);
+-      return -1;
+-    }
+-  } else if (IS_RSA(key->meta.type)) {
+-    DBG_MSG("Key: ");
+-    PRINT_HEX(key->rsa.p, PRIVATE_KEY_LENGTH[key->meta.type]);
+-    PRINT_HEX(key->rsa.q, PRIVATE_KEY_LENGTH[key->meta.type]);
+-    if (rsa_sign_pkcs_v15(&key->rsa, input, input_len, sig) < 0) {
+-      ERR_MSG("RSA signing failed\n");
+-      DBG_KEY_META(&key->meta);
+-      return -1;
+-    }
+-  } else {
+-    return -1;
+-  }
+-  DBG_MSG("Sig: ");
+-  PRINT_HEX(sig, SIGNATURE_LENGTH[key->meta.type]);
+-  return SIGNATURE_LENGTH[key->meta.type];
+-}
++  return SIGNATURE_LENGTH[SECP256R1];
++}
+--- a/applets/openpgp/openpgp.c
++++ b/applets/openpgp/openpgp.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -76 +77 @@
+-    0x74, // Support get challenge, key import, pw1 status change, and algorithm attributes changes
++    0x50, // GET CHALLENGE and PW1 status changes, fixed algorithm attributes and on-card generation only
+@@ -340,3 +340,0 @@
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, RSA2048, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, RSA3072, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, RSA4096, ALGO_ID_RSA},
+@@ -344,7 +341,0 @@
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, SECP256K1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, SECP384R1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, SECP521R1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_SIG, ED25519, ALGO_ID_ED25519},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, RSA2048, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, RSA3072, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, RSA4096, ALGO_ID_RSA},
+@@ -352,7 +342,0 @@
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, SECP256K1, ALGO_ID_ECDH},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, SECP384R1, ALGO_ID_ECDH},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, SECP521R1, ALGO_ID_ECDH},
+-      {TAG_ALGORITHM_ATTRIBUTES_DEC, X25519, ALGO_ID_ECDH},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, RSA2048, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, RSA3072, ALGO_ID_RSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, RSA4096, ALGO_ID_RSA},
+@@ -360,4 +343,0 @@
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, SECP256K1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, SECP384R1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, SECP521R1, ALGO_ID_ECDSA},
+-      {TAG_ALGORITHM_ATTRIBUTES_AUT, ED25519, ALGO_ID_ED25519},
+@@ -425 +405 @@
+-  // Key data, default to RSA2048
++  // Fixed P-256 slots.
+@@ -429 +409 @@
+-  ck_key_init_empty(&key, RSA2048, SIGN, PIN_POLICY_DEFAULT, TOUCH_POLICY_DEFAULT);
++  ck_key_init_empty(&key, SECP256R1, SIGN, PIN_POLICY_DEFAULT, TOUCH_POLICY_DEFAULT);
+@@ -683,3 +663,2 @@
+-    RDATA[1] = 0x81;
+-    RDATA[2] = add_all_algorithm_info(RDATA + 3);
+-    LL = RDATA[2] + 3;
++    RDATA[1] = add_all_algorithm_info(RDATA + 2);
++    LL = RDATA[1] + 2;
+@@ -1156,0 +1136 @@
++#if 0 // Integration excludes RSA decryption
+@@ -1201 +1181,2 @@
+-  } else if (IS_ECC(key.meta.type)) {
++#endif
++  if (key.meta.type == SECP256R1) {
+@@ -1255 +1235,0 @@
+-  size_t key_index = 0;
+@@ -1314,0 +1295 @@
++#if 0 // Integration excludes algorithm changes
+@@ -1383,0 +1365 @@
++#endif
+@@ -1433,11 +1414,0 @@
+-  case TAG_RESETTING_CODE:
+-    if ((LC > 0 && LC < rc.min_length) || LC > rc.max_length) EXCEPT(SW_WRONG_LENGTH);
+-    if (LC == 0) {
+-      if (pin_clear(&rc) < 0) return -1;
+-      return 0;
+-    } else {
+-      err = pin_update(&rc, DATA, LC);
+-      if (err == PIN_IO_FAIL) return -1;
+-      if (err == PIN_LENGTH_INVALID) EXCEPT(SW_WRONG_LENGTH);
+-      return 0;
+-    }
+@@ -1455 +1426 @@
+-      if (DATA[0] > UIF_PERMANENTLY) EXCEPT(SW_WRONG_DATA);
++      if (DATA[0] > UIF_ENABLED) EXCEPT(SW_WRONG_DATA);
+@@ -1473,0 +1445 @@
++#if 0 // Integration excludes key import
+@@ -1660,0 +1633 @@
++#endif
+@@ -1750,4 +1722,0 @@
+-  case OPENPGP_INS_ACTIVATE:
+-    if (terminated == 0) EXCEPT(SW_CONDITIONS_NOT_SATISFIED);
+-    ret = openpgp_activate(capdu, rapdu);
+-    break;
+@@ -1769,3 +1737,0 @@
+-  case OPENPGP_INS_RESET_RETRY_COUNTER:
+-    ret = openpgp_reset_retry_counter(capdu, rapdu);
+-    break;
+@@ -1774,3 +1739,0 @@
+-    break;
+-  case OPENPGP_INS_IMPORT_KEY:
+-    ret = openpgp_import_key(capdu, rapdu);
+@@ -1801,6 +1763,0 @@
+-  case OPENPGP_INS_SET_PIN_RETRIES:
+-    ret = openpgp_set_pin_retries(capdu, rapdu);
+-    break;
+-  case OPENPGP_INS_TERMINATE:
+-    ret = openpgp_terminate(capdu, rapdu);
+-    break;
+--- a/src/apdu.c
++++ b/src/apdu.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -63,0 +65 @@
++  if (applet == APPLET_ADMIN) return 0;
+@@ -536,3 +537,0 @@
+-  case APPLET_ADMIN:
+-    admin_process_apdu(capdu, rapdu);
+-    return;
+--- a/applets/piv/piv.c
++++ b/applets/piv/piv.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -301,21 +302 @@
+-  if (cfg->enabled > 1) return false;
+-  if (cfg->enabled == 0) return true;
+-
+-  const uint8_t ids[] = {cfg->ed25519,   cfg->rsa3072,   cfg->rsa4096, cfg->x25519, cfg->secp256k1,
+-                         cfg->secp521r1, cfg->sm2,       cfg->mldsa65, cfg->mlkem768};
+-  for (size_t i = 0; i < sizeof(ids); ++i) {
+-    switch (ids[i]) {
+-    case ALG_DEFAULT:
+-    case ALG_AES_192:
+-    case ALG_RSA_2048:
+-    case ALG_ECC_256:
+-    case ALG_ECC_384:
+-    case ALG_ED25519_RANDOMIZED:
+-      return false;
+-    default:
+-      break;
+-    }
+-    for (size_t j = 0; j < i; ++j)
+-      if (ids[i] == ids[j]) return false;
+-  }
+-  return true;
++  return cfg->enabled == 0;
+@@ -640,24 +621,2 @@
+-  switch (id) {
+-  case ALG_ECC_256:
+-    return SECP256R1;
+-  case ALG_ECC_384:
+-    return SECP384R1;
+-  case ALG_RSA_2048:
+-    return RSA2048;
+-  case ALG_DEFAULT:
+-  case ALG_AES_192:
+-    return AES192;
+-  default:
+-    break;
+-  }
+-
+-  if (alg_ext_cfg.enabled == 0) return KEY_TYPE_PKC_END;
+-  if (id == alg_ext_cfg.ed25519) return ED25519;
+-  if (id == alg_ext_cfg.rsa3072) return RSA3072;
+-  if (id == alg_ext_cfg.rsa4096) return RSA4096;
+-  if (id == alg_ext_cfg.x25519) return X25519;
+-  if (id == alg_ext_cfg.secp256k1) return SECP256K1;
+-  if (id == alg_ext_cfg.secp521r1) return SECP521R1;
+-  if (id == alg_ext_cfg.sm2) return SM2;
+-  if (id == alg_ext_cfg.mldsa65) return MLDSA65;
+-  if (id == alg_ext_cfg.mlkem768) return MLKEM768;
++  if (id == ALG_ECC_256) return SECP256R1;
++  if (id == ALG_DEFAULT || id == ALG_AES_192) return AES192;
+@@ -668,33 +627,6 @@
+-  switch (type) {
+-  case SECP256R1:
+-    return ALG_ECC_256;
+-  case SECP384R1:
+-    return ALG_ECC_384;
+-  case RSA2048:
+-    return ALG_RSA_2048;
+-  case ED25519:
+-    return alg_ext_cfg.ed25519;
+-  case X25519:
+-    return alg_ext_cfg.x25519;
+-  case MLDSA65:
+-    return alg_ext_cfg.mldsa65;
+-  case MLKEM768:
+-    return alg_ext_cfg.mlkem768;
+-  case SECP256K1:
+-    return alg_ext_cfg.secp256k1;
+-  case SECP521R1:
+-    return alg_ext_cfg.secp521r1;
+-  case SM2:
+-    return alg_ext_cfg.sm2;
+-  case RSA3072:
+-    return alg_ext_cfg.rsa3072;
+-  case RSA4096:
+-    return alg_ext_cfg.rsa4096;
+-  case AES192:
+-    return ALG_AES_192;
+-  case KEY_TYPE_PKC_END:
+-  default:
+-    return ALG_DEFAULT;
+-  }
+-}
+-
++  if (type == SECP256R1) return ALG_ECC_256;
++  if (type == AES192) return ALG_AES_192;
++  return ALG_DEFAULT;
++}
++
++#if 0 // Integration excludes ML-KEM
+@@ -744,0 +677 @@
++#endif
+@@ -813,0 +747 @@
++#if 0 // Integration excludes ML-DSA
+@@ -967,0 +902 @@
++#endif
+@@ -1045,0 +981 @@
++#if 0 // Integration excludes extended stream modes
+@@ -1193,0 +1130 @@
++#endif
+@@ -1252,0 +1190 @@
++#if 0 // Integration excludes ML-DSA and ML-KEM public keys
+@@ -1264,0 +1203 @@
++#endif
+@@ -1314,0 +1254 @@
++#if 0 // Integration excludes extended authentication
+@@ -1355,0 +1296 @@
++#endif
+@@ -1372,8 +1312,0 @@
+-  if (piv_auth_mode == PIV_AUTH_MODE_ED25519_RANDOMIZED)
+-    ed25519_randomized_sign_clear(&piv_ga_stream_state.crypto.ed25519);
+-  else if (piv_auth_mode == PIV_AUTH_MODE_MLDSA || piv_auth_mode == PIV_AUTH_MODE_SM2)
+-    memzero(&piv_ga_stream_state, sizeof(piv_ga_stream_state));
+-  // Note: the SM2 key-agreement scratch is NOT wiped here; it aliases the
+-  // ML-DSA response stream state, which is activated before the final
+-  // piv_auth_reset of a stream sign. It is wiped by piv_abort_chained_state,
+-  // piv_poweroff, and the non-GA INS check in piv_process_apdu instead.
+@@ -1398,10 +1331 @@
+-  alg_ext_cfg.enabled = 1;
+-  alg_ext_cfg.ed25519 = ALG_ED25519_DEFAULT;
+-  alg_ext_cfg.rsa3072 = ALG_RSA_3072_DEFAULT;
+-  alg_ext_cfg.rsa4096 = ALG_RSA_4096_DEFAULT;
+-  alg_ext_cfg.x25519 = ALG_X25519_DEFAULT;
+-  alg_ext_cfg.secp256k1 = ALG_SECP256K1_DEFAULT;
+-  alg_ext_cfg.secp521r1 = ALG_SECP521R1_DEFAULT;
+-  alg_ext_cfg.sm2 = ALG_SM2_DEFAULT;
+-  alg_ext_cfg.mldsa65 = ALG_MLDSA65_DEFAULT;
+-  alg_ext_cfg.mlkem768 = ALG_MLKEM768_DEFAULT;
++  memzero(&alg_ext_cfg, sizeof(alg_ext_cfg));
+@@ -1710,0 +1635 @@
++#if 0 // Integration excludes ML-KEM and SM2
+@@ -1990,0 +1916 @@
++#endif
+@@ -2047,16 +1973 @@
+-    // SM2 signs e = SM3(Z||M), which is always a 32-byte SM3 output. Unlike
+-    // the generic short-Weierstrass path below, a shorter challenge is
+-    // rejected instead of left-padded (breaking change for SM2 only).
+-    if (key.meta.type == SM2 && len[IDX_CHALLENGE] != PRIVATE_KEY_LENGTH[SM2]) {
+-      DBG_MSG("SM2 challenge must be exactly 32 bytes\n");
+-      EXCEPT(SW_WRONG_LENGTH);
+-    }
+-
+-    if ((IS_SHORT_WEIERSTRASS(key.meta.type) && len[IDX_CHALLENGE] > PRIVATE_KEY_LENGTH[key.meta.type]) ||
+-        (IS_RSA(key.meta.type) && len[IDX_CHALLENGE] != PUBLIC_KEY_LENGTH[key.meta.type])) {
+-      DBG_MSG("Incorrect challenge data length\n");
+-      EXCEPT(SW_WRONG_LENGTH);
+-    }
+-
+-    if (len[IDX_CHALLENGE] > sizeof(piv_crypto_buffer)) EXCEPT(SW_WRONG_LENGTH);
+-    if (!IS_RSA(key.meta.type) && !IS_SHORT_WEIERSTRASS(key.meta.type) && key.meta.type != ED25519)
++    if (P2 != 0x9C || key.meta.type != SECP256R1 || key.meta.pin_policy != PIN_POLICY_ALWAYS)
+@@ -2063,0 +1975 @@
++    if (len[IDX_CHALLENGE] != 32) EXCEPT(SW_WRONG_LENGTH);
+@@ -2073,0 +1986 @@
++#if 0 // Integration excludes RSA signatures
+@@ -2098,10 +2011,3 @@
+-    } else if (IS_ECC(key.meta.type)) {
+-      size_t input_len;
+-      if (IS_SHORT_WEIERSTRASS(key.meta.type)) {
+-        input_len = PRIVATE_KEY_LENGTH[key.meta.type];
+-        memmove(piv_crypto_buffer + (input_len - len[IDX_CHALLENGE]), piv_crypto_buffer, len[IDX_CHALLENGE]);
+-        memzero(piv_crypto_buffer, input_len - len[IDX_CHALLENGE]);
+-      } else if (key.meta.type == ED25519) {
+-        input_len = len[IDX_CHALLENGE];
+-      } else
+-        EXCEPT(SW_WRONG_DATA);
++#endif
++    if (key.meta.type == SECP256R1) {
++      const size_t input_len = 32;
+@@ -2116,5 +2022 @@
+-      if (IS_SHORT_WEIERSTRASS(key.meta.type) && key.meta.type != SM2) {
+-        sig_len = (int)ecdsa_sig2ansi(PRIVATE_KEY_LENGTH[key.meta.type], piv_crypto_buffer, piv_crypto_buffer);
+-      }
+-      // SM2 deliberately skips the DER re-encoding above: both digest mode
+-      // and stream mode return raw r||s (breaking change for SM2 only).
++      sig_len = (int)ecdsa_sig2ansi(32, piv_crypto_buffer, piv_crypto_buffer);
+@@ -2248,0 +2151 @@
++#if 0 // Integration excludes PIV key management ECDH
+@@ -2284,0 +2188 @@
++#endif
+@@ -2296,0 +2201 @@
++#if 0 // Integration excludes extended authentication dispatch
+@@ -2431,0 +2337 @@
++#endif
+@@ -2434,14 +2340,6 @@
+-  uint8_t stream_mode = PIV_AUTH_MODE_CLASSIC;
+-  if (P1 == ALG_ED25519_RANDOMIZED)
+-    stream_mode = PIV_AUTH_MODE_ED25519_RANDOMIZED;
+-  else if (algo_id_to_key_type(P1) == MLDSA65)
+-    stream_mode = PIV_AUTH_MODE_MLDSA;
+-  else if (algo_id_to_key_type(P1) == SM2 &&
+-           ((CLA & 0x10) != 0 || (piv_auth_active && piv_auth_mode == PIV_AUTH_MODE_SM2)))
+-    // SM2 keeps the classic single-APDU digest mode; only a chained first
+-    // APDU selects the full-message stream mode. Continuation and final APDUs
+-    // of an active SM2 stream are recognized through piv_auth_mode so they
+-    // never enter the classic chained PKE-buffer accumulation path below.
+-    stream_mode = PIV_AUTH_MODE_SM2;
+-  if (stream_mode != PIV_AUTH_MODE_CLASSIC || (piv_auth_active && piv_auth_mode != PIV_AUTH_MODE_CLASSIC))
+-    return piv_general_authenticate_stream(capdu, rapdu, stream_mode);
++  if (!((P2 == 0x9C && P1 == ALG_ECC_256) ||
++        (P2 == 0x9B && (P1 == ALG_DEFAULT || P1 == ALG_AES_192)))) {
++    piv_auth_reset();
++    authenticate_reset();
++    EXCEPT(SW_WRONG_P1P2);
++  }
+@@ -2450 +2348 @@
+-    return piv_general_authenticate_dispatch(capdu, rapdu, LC, piv_capdu_read, (void *)capdu);
++    return piv_general_authenticate_dispatch_classic(capdu, rapdu, LC, piv_capdu_read, (void *)capdu);
+@@ -2474 +2372 @@
+-  const int ret = piv_general_authenticate_dispatch(capdu, rapdu, piv_auth_len, piv_pke_buffer_read, NULL);
++  const int ret = piv_general_authenticate_dispatch_classic(capdu, rapdu, piv_auth_len, piv_pke_buffer_read, NULL);
+@@ -2491,0 +2390 @@
++    if (tag != PIV_DO_TAG_C1(0x0A)) EXCEPT(SW_WRONG_DATA);
+@@ -2572,0 +2472,2 @@
++  if (P2 != 0x9C) EXCEPT(SW_WRONG_P1P2);
++  if (DATA[1] != LC - 2 || DATA[4] != ALG_ECC_256) EXCEPT(SW_WRONG_DATA);
+@@ -2585 +2485,0 @@
+-  if (P2 == 0xF9 && key.meta.type != SECP256R1) EXCEPT(SW_WRONG_DATA);
+@@ -2587 +2487 @@
+-  if (err != 0) {
++  if (err != 0 || key.meta.pin_policy != PIN_POLICY_ALWAYS) {
+@@ -2594,0 +2495 @@
++#if 0 // Integration excludes ML-DSA generation
+@@ -2606,0 +2508 @@
++#endif
+@@ -2643,0 +2546 @@
++#if 0 // Integration excludes reset, private key import, moves and attestation
+@@ -2846,0 +2750 @@
++#endif
+@@ -2907,0 +2812,2 @@
++  if (P1 != 0 || (P2 != 0x80 && P2 != 0x81 && P2 != 0x9B && P2 != 0x9C))
++    EXCEPT(SW_WRONG_P1P2);
+@@ -3067,3 +2972,0 @@
+-  case PIV_INS_RESET_RETRY_COUNTER:
+-    ret = piv_reset_retry_counter(capdu, rapdu);
+-    break;
+@@ -3084,15 +2986,0 @@
+-  case PIV_INS_SET_PIN_RETRIES:
+-    ret = piv_set_pin_retries(capdu, rapdu);
+-    break;
+-  case PIV_INS_RESET:
+-    ret = piv_reset(capdu, rapdu);
+-    break;
+-  case PIV_INS_IMPORT_ASYMMETRIC_KEY:
+-    ret = piv_import_asymmetric_key(capdu, rapdu);
+-    break;
+-  case PIV_INS_CONTAINER_NAME:
+-    ret = piv_container_name(capdu, rapdu);
+-    break;
+-  case PIV_INS_MOVE_DELETE_KEY:
+-    ret = piv_move_delete_key(capdu, rapdu);
+-    break;
+@@ -3108,3 +2995,0 @@
+-  case PIV_INS_ATTEST:
+-    ret = piv_attest(capdu, rapdu);
+-    break;
+@@ -3113,3 +2997,0 @@
+-    break;
+-  case PIV_INS_ALGORITHM_EXTENSION:
+-    ret = piv_algorithm_extension(capdu, rapdu);
+--- a/applets/ctap/secret.h
++++ b/applets/ctap/secret.h
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -19,2 +20,2 @@
+-void cp_initialize(bool force_reset);
+-void cp_regenerate(void);
++int cp_initialize(bool force_reset);
++int cp_regenerate(void);
+@@ -22 +23 @@
+-void cp_get_public_key(uint8_t *buf);
++int cp_get_public_key(uint8_t *buf);
+@@ -41 +41,0 @@
+-bool cose_alg_is_mldsa65(int32_t alg);
+@@ -52 +51,0 @@
+-int verify_mldsa65_key_handle(const credential_id *kh, uint8_t seed[PRI_KEY_SIZE]);
+--- a/applets/ctap/secret.c
++++ b/applets/ctap/secret.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -103,3 +104,3 @@
+-void cp_initialize(bool force_reset) {
+-  if (!force_reset && cp_initialized) return;
+-  cp_regenerate();
++int cp_initialize(bool force_reset) {
++  if (!force_reset && cp_initialized) return 0;
++  if (cp_regenerate() < 0) return -1;
+@@ -107,7 +108,10 @@
+-  cp_initialized = true;
+-}
+-
+-void cp_regenerate(void) {
+-  ecc_generate(SECP256R1, &ka_key);
+-  DBG_MSG("Regenerate key agreement:\nPub: ");
+-  PRINT_HEX(ka_key.pub, PUBLIC_KEY_LENGTH[SECP256R1]);
++  return 0;
++}
++
++int cp_regenerate(void) {
++  cp_initialized = ecc_generate(SECP256R1, &ka_key) == 0;
++  if (!cp_initialized) {
++    cp_stop_using_pin_uv_auth_token();
++    return -1;
++  }
++  return 0;
+@@ -121 +125,5 @@
+-void cp_get_public_key(uint8_t *buf) { memcpy(buf, ka_key.pub, PUBLIC_KEY_LENGTH[SECP256R1]); }
++int cp_get_public_key(uint8_t *buf) {
++  if (!cp_initialized) return -1;
++  memcpy(buf, ka_key.pub, PUBLIC_KEY_LENGTH[SECP256R1]);
++  return 0;
++}
+@@ -123,0 +132 @@
++  if (!cp_initialized) return 1;
+@@ -222,5 +231,2 @@
+-  if (alg == COSE_ALG_ES256 || alg == COSE_ALG_EDDSA) return true;
+-#if CTAP_RESTRICT_ALGORITHMS
+-  return false;
+-#else
+-  return alg == COSE_ALG_ES384 || alg == COSE_ALG_ML_DSA_65 || alg == ctap_sm2_attr.algo_id;
++#if CTAP_RESTRICT_ALGORITHMS != 1
++#error "Integration requires a restricted CTAP getInfo"
+@@ -227,0 +234 @@
++  return alg == COSE_ALG_ES256;
+@@ -231,14 +238,3 @@
+-  switch (alg) {
+-  case COSE_ALG_ES256:
+-    return SECP256R1;
+-  case COSE_ALG_ES384:
+-    return SECP384R1;
+-  case COSE_ALG_EDDSA:
+-    return ED25519;
+-  default:
+-    if (alg == ctap_sm2_attr.algo_id) return SM2;
+-    return KEY_TYPE_PKC_END;
+-  }
+-}
+-
+-bool cose_alg_is_mldsa65(int32_t alg) { return alg == COSE_ALG_ML_DSA_65; }
++  return alg == COSE_ALG_ES256 ? SECP256R1 : KEY_TYPE_PKC_END;
++}
++
+@@ -294,10 +290 @@
+-  if (kh->alg_type == COSE_ALG_ES384) {
+-    // ES384 uses the first 48 bytes of a separate HMAC-SHA-512 derivation.
+-    // The nonce includes the discoverability and protection bytes.
+-    hmac_sha512(kh_key, KH_KEY_SIZE, kh->nonce, sizeof(kh->nonce), key->pub);
+-    key_len = ES384_SCALAR_SIZE;
+-    memcpy(key->pri, key->pub, key_len);
+-    memzero(key->pub, SHA512_DIGEST_LENGTH);
+-  } else {
+-    hmac_sha256(kh_key, KH_KEY_SIZE, kh->nonce, sizeof(kh->nonce), key->pri);
+-  }
++  hmac_sha256(kh_key, KH_KEY_SIZE, kh->nonce, sizeof(kh->nonce), key->pri);
+@@ -356 +343 @@
+-  if (key_type == KEY_TYPE_PKC_END && !cose_alg_is_mldsa65(alg_type)) {
++  if (key_type == KEY_TYPE_PKC_END) {
+@@ -367,3 +354 @@
+-  do
+-    generate_credential_id_nonce_tag(kh, kh_key, &key);
+-  while (!cose_alg_is_mldsa65(alg_type) && ecc_complete_key(key_type, &key) < 0);
++  generate_credential_id_nonce_tag(kh, kh_key, &key);
+@@ -371,8 +356,6 @@
+-
+-  if (cose_alg_is_mldsa65(alg_type)) {
+-    memcpy(pubkey_or_seed, key.pri, PRI_KEY_SIZE);
+-  } else {
+-    memcpy(pubkey_or_seed, key.pub, PUBLIC_KEY_LENGTH[key_type]);
+-    DBG_MSG("Public: ");
+-    PRINT_HEX(pubkey_or_seed, PUBLIC_KEY_LENGTH[key_type]);
+-  }
++  if (ecc_complete_key(key_type, &key) < 0) {
++    memzero(&key, sizeof(key));
++    memzero(kh, sizeof(*kh));
++    return -1;
++  }
++  memcpy(pubkey_or_seed, key.pub, PUBLIC_KEY_LENGTH[key_type]);
+@@ -384,0 +368,4 @@
++  if (!ctap_credential_algorithm_supported(kh->alg_type)) {
++    memzero(key, sizeof(*key));
++    return 1;
++  }
+@@ -397,8 +383,0 @@
+-int verify_mldsa65_key_handle(const credential_id *kh, uint8_t seed[PRI_KEY_SIZE]) {
+-  ecc_key_t key;
+-  int ret = verify_key_handle(kh, &key);
+-  if (ret != 0) return ret;
+-  memcpy(seed, key.pri, PRI_KEY_SIZE);
+-  memzero(&key, sizeof(key));
+-  return 0;
+-}
+@@ -452,0 +432 @@
++#if 0 // Integration excludes EdDSA, SM2 and P-384 signatures
+@@ -478 +458,2 @@
+-  } else {
++#endif
++  {
+@@ -491 +471,0 @@
+-  if (key_type == SM2) return SIGNATURE_LENGTH[key_type];
+--- a/applets/ctap/ctap.c
++++ b/applets/ctap/ctap.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -73,2 +74 @@
+-static const uint8_t aaguid[] = {0x24, 0x4e, 0xb2, 0x9e, 0xe0, 0x90, 0x4e, 0x49,
+-                                 0x81, 0xfe, 0x1f, 0x20, 0xf8, 0xd3, 0xb8, 0xf4};
++static const uint8_t aaguid[AAGUID_SIZE] = {0}; // Unbranded simulation only
+@@ -232 +231,0 @@
+-static void ctap_mldsa_stream_abort(CTAP_mldsa_stream_state *state);
+@@ -630 +629 @@
+-  ctap_mldsa_stream_abort(&mldsa_stream_state);
++  memzero(&mldsa_stream_state, sizeof(mldsa_stream_state));
+@@ -763,0 +763 @@
++#if 0 // Integration excludes ML-DSA streams
+@@ -882,0 +883 @@
++#endif
+@@ -1032 +1033 @@
+-  cp_initialize(runtime_reset);
++  if (cp_initialize(runtime_reset) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -1202,6 +1202,0 @@
+-  if (alg_type == COSE_ALG_ES384)
+-    return build_cose_key(public_key, COSE_KEY_KTY_EC2, COSE_ALG_ES384, COSE_KEY_CRV_P384, ES384_SCALAR_SIZE, true);
+-  if (alg_type == COSE_ALG_EDDSA)
+-    return build_cose_key(public_key, COSE_KEY_KTY_OKP, COSE_ALG_EDDSA, COSE_KEY_CRV_ED25519, PRI_KEY_SIZE, false);
+-  if (alg_type == ctap_sm2_attr.algo_id)
+-    return build_cose_key(public_key, COSE_KEY_KTY_EC2, ctap_sm2_attr.algo_id, ctap_sm2_attr.curve_id, PRI_KEY_SIZE, true);
+@@ -1559 +1553,0 @@
+-  CTAP_mldsa_stream_state *state = &mldsa_stream_state;
+@@ -1566 +1560 @@
+-  bool mldsa = mc->alg_type == COSE_ALG_ML_DSA_65;
++  if (!ctap_credential_algorithm_supported(mc->alg_type)) return CTAP2_ERR_UNSUPPORTED_ALGORITHM;
+@@ -1579 +1572,0 @@
+-  if (mldsa && !stream_make_credential_response) return CTAP2_ERR_LIMIT_EXCEEDED;
+@@ -1599,5 +1592 @@
+-    if (mldsa) {
+-      int cose_key_prefix_size = ctap_mldsa65_cose_prefix_size();
+-      if (cose_key_prefix_size < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-      cose_key_size = (size_t)cose_key_prefix_size + MLDSA_PK_BYTES;
+-    } else {
++    {
+@@ -1615,9 +1604 @@
+-    if (mldsa) {
+-      memset(state, 0, sizeof(*state));
+-      // The seed aliases the attestation hash context. Generate and retain the
+-      // public key before initializing that context.
+-      KEEPALIVE();
+-      if (ml_dsa_65_keygen(state->storage.pk.stage, NULL, NULL, public_key) < 0)
+-        return CTAP2_ERR_UNHANDLED_REQUEST;
+-      prefix = state->storage.pk.prefix;
+-    } else {
++    {
+@@ -1633,17 +1614 @@
+-    if (mldsa) {
+-      const size_t auth_len = ctap_auth_data_len(cose_key_size, extension_size);
+-      uint8_t *auth_data_start;
+-      if (cbor_put_bytes_header(&p, auth_len) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-      auth_data_start = p;
+-      p = ctap_write_auth_data_header(p, cid.rp_id_hash, flags, ctr);
+-      p = ctap_write_attested_credential_prefix(p, &cid);
+-      if (cbor_put_mldsa65_cose_prefix(&p) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-      if ((size_t)(p - state->storage.pk.prefix) > sizeof(state->storage.pk.prefix))
+-        return CTAP2_ERR_LIMIT_EXCEEDED;
+-      state->prefix_len = (uint16_t)(p - state->storage.pk.prefix);
+-      sha256_init(sha256);
+-      sha256_update(sha256, auth_data_start, p - auth_data_start);
+-
+-      sha256_update(sha256, state->storage.pk.stage, sizeof(state->storage.pk.stage));
+-      if (extension_size != 0) sha256_update(sha256, extension_buffer, extension_size);
+-    } else {
++    {
+@@ -1678 +1643 @@
+-  uint8_t *suffix = mldsa ? state->storage.pk.suffix : p;
++  uint8_t *suffix = p;
+@@ -1680,6 +1644,0 @@
+-  if (mldsa && extension_size + 160 + (large_blob_key ? 35 : 0) > sizeof(state->storage.pk.suffix))
+-    return CTAP2_ERR_LIMIT_EXCEEDED;
+-  if (mldsa && extension_size != 0) {
+-    memcpy(q, extension_buffer, extension_size);
+-    q += extension_size;
+-  }
+@@ -1714 +1673 @@
+-    const size_t prefix_len = mldsa ? state->prefix_len : (size_t)(p - prefix);
++    const size_t prefix_len = (size_t)(p - prefix);
+@@ -1716 +1675 @@
+-    if (!mldsa && (prefix_len > sizeof(applet_session_scratch.buffer) ||
++    if ((prefix_len > sizeof(applet_session_scratch.buffer) ||
+@@ -1721,2 +1680 @@
+-        (mldsa && ctap_response_stream_add_mem(state->storage.pk.stage, sizeof(state->storage.pk.stage)) < 0) ||
+-        ctap_response_stream_add_mem(mldsa ? state->storage.pk.suffix : suffix, cert_prefix_len) < 0 ||
++        ctap_response_stream_add_mem(suffix, cert_prefix_len) < 0 ||
+@@ -1727,5 +1685 @@
+-    if (mldsa) {
+-      DBG_MSG("makeCredential stream prefix=%zu mldsa-pk=%u suffix=%zu cert=%d total=%zu\n",
+-              (size_t)state->prefix_len, MLDSA_PK_BYTES, (size_t)state->suffix_len, cert_len,
+-              response_stream_state.total_len);
+-    } else {
++    {
+@@ -2300,0 +2255,2 @@
++  if (!ctap_credential_algorithm_supported(dc.credential_id.alg_type)) return CTAP2_ERR_UNSUPPORTED_ALGORITHM;
++#if 0 // Integration excludes ML-DSA credentials
+@@ -2357,0 +2314 @@
++#endif
+@@ -2440,6 +2397 @@
+-      ctap_const_stream_add_mem(state, cbor_gi_after_max_msg_size_before_sm2_alg,
+-                                sizeof(cbor_gi_after_max_msg_size_before_sm2_alg)) != 0 ||
+-#if !CTAP_RESTRICT_ALGORITHMS
+-      cbor_put_int_inline(state, ctap_sm2_attr.algo_id) != 0 ||
+-#endif
+-      ctap_const_stream_add_mem(state, cbor_gi_after_sm2_alg, sizeof(cbor_gi_after_sm2_alg)) != 0 ||
++      ctap_const_stream_add_mem(state, cbor_gi_after_max_msg_size, sizeof(cbor_gi_after_max_msg_size)) != 0 ||
+@@ -2456,8 +2408,3 @@
+-          state, cbor_gi_suffix_after_remaining_discoverable_credentials_before_long_touch_for_reset,
+-          sizeof(cbor_gi_suffix_after_remaining_discoverable_credentials_before_long_touch_for_reset)) != 0 ||
+-      cbor_put_bool_inline(state, cfg.long_touch_for_reset != 0) != 0 ||
+-      ctap_const_stream_add_mem(state, cbor_gi_suffix_after_long_touch_for_reset_before_max_pin_length,
+-                                sizeof(cbor_gi_suffix_after_long_touch_for_reset_before_max_pin_length)) != 0 ||
+-      cbor_put_uint_inline(state, cfg.max_pin_length) != 0 ||
+-      ctap_const_stream_add_mem(state, cbor_gi_suffix_after_max_pin_length,
+-                                sizeof(cbor_gi_suffix_after_max_pin_length)) != 0)
++          state, cbor_gi_suffix_after_remaining_discoverable_credentials_before_max_pin_length,
++          sizeof(cbor_gi_suffix_after_remaining_discoverable_credentials_before_max_pin_length)) != 0 ||
++      cbor_put_uint_inline(state, cfg.max_pin_length) != 0)
+@@ -2510 +2457 @@
+-    cp_get_public_key(ptr);
++    if (cp_get_public_key(ptr) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -2591 +2538 @@
+-      cp_regenerate();
++      if (cp_regenerate() < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -2973,0 +2921,2 @@
++    if (!ctap_credential_algorithm_supported(dc.credential_id.alg_type)) return CTAP2_ERR_UNSUPPORTED_ALGORITHM;
++#if 0 // Integration excludes ML-DSA credentials
+@@ -3031,0 +2981 @@
++#endif
+@@ -3528,7 +3477,0 @@
+-  case CTAP_RESET:
+-    DBG_MSG("----------------RESET-----------------\n");
+-    status = ctap_reset_data();
+-    goto set_resp;
+-  case CTAP_CRED_MANAGE_LEGACY: // compatible with old libfido2
+-    cmd = CTAP_CREDENTIAL_MANAGEMENT;
+-    CNK_FALLTHROUGH;
+@@ -3542,17 +3484,0 @@
+-    goto set_resp;
+-  case CTAP_LARGE_BLOBS:
+-    DBG_MSG("----------------LB--------------------\n");
+-    memset(&response_stream_state, 0, sizeof(response_stream_state));
+-    status = ctap_large_blobs(req, req_len);
+-    if (status == 0 && response_stream_state.prepared) {
+-      *resp = 0;
+-      *resp_len = 0;
+-      if (!hid_cbor_stream_response_active)
+-        apdu_response_source_set((uint32_t)response_stream_state.total_len, SW_NO_ERROR,
+-                                ctap_response_stream_read_at, NULL, &response_stream_state);
+-      goto finish;
+-    }
+-    goto set_resp;
+-  case CTAP_CONFIG:
+-    DBG_MSG("----------------CONFIG----------------\n");
+-    status = ctap_config(&encoder, req, req_len);
+@@ -3622 +3548 @@
+-  ctap_mldsa_apdu_stream_close(&mldsa_stream_state);
++  memzero(&mldsa_stream_state, sizeof(mldsa_stream_state));
+@@ -3668,8 +3593,0 @@
+-    if (mldsa_stream_state.pending && resp[0] == 0) {
+-      source->total_len = mldsa_stream_state.total_len;
+-      source->read = ctap_mldsa_stream_read;
+-      source->close = ctap_close_shared_buffer_source;
+-      source->ctx = &mldsa_stream_state;
+-      ctap_req_lifetime_end();
+-      return 1;
+-    }
+@@ -3808 +3726 @@
+-  ctap_mldsa_apdu_stream_close(&mldsa_stream_state);
++  memzero(&mldsa_stream_state, sizeof(mldsa_stream_state));
+@@ -3812,6 +3729,0 @@
+-  if (ret == 0 && mldsa_stream_state.pending && rapdu->data[0] == CTAP1_ERR_SUCCESS) {
+-    mldsa_stream_state.pending = false;
+-    apdu_response_source_set((uint32_t)mldsa_stream_state.total_len, SW_NO_ERROR, ctap_mldsa_stream_read_at,
+-                             ctap_mldsa_apdu_stream_close, &mldsa_stream_state);
+-    len = 0;
+-  }
+--- a/scripts/gen_ctap_get_info.py
++++ b/scripts/gen_ctap_get_info.py
+@@ -1,0 +2 @@
++# Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -113,2 +114 @@
+-AAGUID = bytes([0x24, 0x4E, 0xB2, 0x9E, 0xE0, 0x90, 0x4E, 0x49,
+-                0x81, 0xFE, 0x1F, 0x20, 0xF8, 0xD3, 0xB8, 0xF4])
++AAGUID = bytes(16)  # Unbranded simulation only
+@@ -133,2 +133,2 @@
+-    segments["cbor_gi_prefix_before_versions"] = encode_map_header(21) + encode_uint(c['GI_RESP_VERSIONS'])
+-    segments["cbor_gi_prefix_before_versions_force"] = encode_map_header(22) + encode_uint(c['GI_RESP_VERSIONS'])
++    segments["cbor_gi_prefix_before_versions"] = encode_map_header(15) + encode_uint(c['GI_RESP_VERSIONS'])
++    segments["cbor_gi_prefix_before_versions_force"] = encode_map_header(16) + encode_uint(c['GI_RESP_VERSIONS'])
+@@ -140,4 +140 @@
+-    after_versions += encode_array_header(7)
+-    for ext in ["credBlob", "credProtect", "hmac-secret", "hmac-secret-mc",
+-                "largeBlobKey", "minPinLength", "thirdPartyPayment"]:
+-        after_versions += encode_text(ext)
++    after_versions += encode_array_header(1) + encode_text("credProtect")
+@@ -149 +146 @@
+-    after_versions += encode_map_header(9)
++    after_versions += encode_map_header(6)
+@@ -155 +151,0 @@
+-    after_versions += encode_text("authnrCfg") + encode_bool(True)
+@@ -159 +154,0 @@
+-    after_versions += encode_text("largeBlobs") + encode_bool(True)
+@@ -161 +155,0 @@
+-    after_versions += encode_text("setMinPINLength") + encode_bool(True)
+@@ -179 +173 @@
+-    after_versions += encode_array_header(2) + encode_text("nfc") + encode_text("usb")
++    after_versions += encode_array_header(1) + encode_text("usb")
+@@ -181 +175,3 @@
+-    after_versions += encode_array_header(2 if restrict_algorithms else 5)
++    if not restrict_algorithms:
++        raise ValueError("Integration requires restricted CTAP algorithms")
++    after_versions += encode_array_header(1)
+@@ -183,13 +178,0 @@
+-    after_versions += algorithm_entry(c['COSE_ALG_EDDSA'])
+-    sm2_marker = b'\xF0SM2ALG'
+-    if not restrict_algorithms:
+-        after_versions += algorithm_entry(c['COSE_ALG_ES384'])
+-        after_versions += algorithm_entry(c['COSE_ALG_ML_DSA_65'])
+-        after_versions += encode_map_header(2) + encode_text("alg") + sm2_marker
+-        after_versions += encode_text("type") + encode_text("public-key")
+-    else:
+-        # Preserve the segment boundary; restricted firmware inserts no SM2 id.
+-        after_versions += sm2_marker
+-    # Keep key 0x0B before the optional forcePINChange key 0x0C that runtime inserts.
+-    after_versions += encode_uint(c['GI_RESP_MAX_SERIALIZED_LARGE_BLOB_ARRAY'])
+-    after_versions += encode_uint(c['LARGE_BLOB_SIZE_LIMIT'])
+@@ -203 +185,0 @@
+-        (sm2_marker, "sm2_alg"),
+@@ -227,4 +208,0 @@
+-    suffix += encode_uint(c['GI_RESP_MAX_CRED_BLOB_LENGTH'])
+-    suffix += encode_uint(c['MAX_CRED_BLOB_LENGTH'])
+-    suffix += encode_uint(c['GI_RESP_MAX_RPIDS_FOR_SET_MIN_PIN_LENGTH'])
+-    suffix += encode_uint(c['CTAP_MAX_RPIDS_FOR_SET_MIN_PIN_LENGTH'])
+@@ -236,5 +213,0 @@
+-    suffix += encode_uint(c['GI_RESP_LONG_TOUCH_FOR_RESET'])
+-    long_touch_marker = b'\xF0LONGTOUCH'
+-    suffix += long_touch_marker
+-    suffix += encode_uint(c['GI_RESP_TRANSPORTS_FOR_RESET'])
+-    suffix += encode_array_header(2) + encode_text("nfc") + encode_text("usb")
+@@ -244,5 +216,0 @@
+-    suffix += encode_uint(c['GI_RESP_AUTHENTICATOR_CONFIG_COMMANDS'])
+-    suffix += encode_array_header(3)
+-    suffix += encode_uint(c['CONFIG_CMD_TOGGLE_ALWAYS_UV'])
+-    suffix += encode_uint(c['CONFIG_CMD_SET_MIN_PIN_LENGTH'])
+-    suffix += encode_uint(c['CONFIG_CMD_ENABLE_LONG_TOUCH_FOR_RESET'])
+@@ -254 +221,0 @@
+-        (long_touch_marker, "long_touch_for_reset"),
+--- a/applets/ctap/ctap-parser.c
++++ b/applets/ctap/ctap-parser.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -761 +762 @@
+-  size_t map_length, len;
++  size_t map_length;
+@@ -763,2 +763,0 @@
+-  bool saw_hmac_secret_mc = false;
+-  bool saw_hmac_secret = false;
+@@ -784,0 +784 @@
++#if 0 // Integration excludes optional credential extensions
+@@ -846,0 +847 @@
++#endif
+@@ -848,2 +849 @@
+-      ret = cbor_value_advance(&map);
+-      CHECK_CBOR_RET(ret);
++      return CTAP2_ERR_UNSUPPORTED_OPTION;
+@@ -854 +853,0 @@
+-  if (saw_hmac_secret_mc && (!saw_hmac_secret || !mc->ext_hmac_secret)) return CTAP2_ERR_MISSING_PARAMETER;
+@@ -860 +859 @@
+-
++  (void)ga;
+@@ -873,0 +873,2 @@
++    return CTAP2_ERR_UNSUPPORTED_OPTION;
++#if 0 // Integration excludes optional assertion extensions
+@@ -905,0 +907 @@
++#endif
+@@ -1042,10 +1043,0 @@
+-      if (mc->alg_type == COSE_ALG_ES256)
+-        DBG_MSG("EcDSA found\n");
+-      else if (mc->alg_type == COSE_ALG_EDDSA)
+-        DBG_MSG("EdDSA found\n");
+-      else if (mc->alg_type == COSE_ALG_ML_DSA_65)
+-        DBG_MSG("ML-DSA-65 found\n");
+-      else if (mc->alg_type == ctap_sm2_attr.algo_id)
+-        DBG_MSG("SM2 found\n");
+-      else
+-        DBG_MSG("Found other algorithm\n");
+@@ -1363 +1355 @@
+-      if (cp->permissions & CP_PERMISSION_BE) {
++      if (key & ~(CP_PERMISSION_MC | CP_PERMISSION_GA | CP_PERMISSION_CM)) {
+--- a/applets/oath/oath.c
++++ b/applets/oath/oath.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds P-256 integration lab, 2026-12-16.
+@@ -679,10 +679,0 @@
+-  // KeePassXC talks to NFC/PCSC challenge-response tokens by selecting the
+-  // OATH AID and then sending YubiKey OTP API commands under INS=0x01.  That
+-  // INS collides with OATH PUT, so dispatch the non-OATH P1 values before the
+-  // OATH authentication gate.
+-  if (INS == OATH_INS_PUT &&
+-      (P1 == YK_CMD_GET_SERIAL || P1 == YK_CMD_CHAL_HMAC1 || P1 == YK_CMD_CHAL_HMAC2)) {
+-    const int ret = oath_yk_api_req(capdu, rapdu);
+-    if (ret < 0) EXCEPT(SW_UNABLE_TO_PROCESS);
+-    return 0;
+-  }
+@@ -702,3 +692,0 @@
+-    break;
+-  case OATH_INS_RENAME:
+-    ret = oath_rename(capdu, rapdu);
+@@ -730,3 +717,0 @@
+-  case OATH_INS_SET_DEFAULT:
+-    ret = oath_set_default(capdu, rapdu);
+-    break;

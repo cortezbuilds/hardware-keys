@@ -1,0 +1,62 @@
+--- a/native.c
++++ b/native.c
+@@ -81,20 +81,4 @@
+-void random_buffer(uint8_t *p, size_t n) {
+-    while (n) {
+-        ssize_t got = getrandom(p, n, 0);
+-        assert(got > 0);
+-        n -= got;
+-        p += got;
+-    }
+-}
+-uint32_t random32(void) {
+-    uint32_t v;
+-    random_buffer((uint8_t *)&v, sizeof(v));
+-    return v;
+-}
+-
+-static uint32_t tick;
+-uint32_t device_get_tick(void) { return ++tick; }
+-void device_delay(int ms) { assert(ms >= 0); tick += ms; }
+-int device_atomic_compare_and_swap(volatile uint32_t *p, uint32_t before, uint32_t after) {
+-    return __atomic_compare_exchange_n(p, &before, after, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE) ? 0 : -1;
+-}
++void start_provider(void);
++void start_dispatch(void);
++size_t card_exchange(const uint8_t *, size_t, uint8_t *);
++void end_dispatch(void);
+@@ -105,0 +90 @@
++    start_dispatch();
+@@ -108 +93 @@
+-        uint8_t request[255], input[APDU_INCOMING_DATA_SIZE], output[APDU_COMMAND_BUFFER_SIZE];
++        uint8_t request[255], output[APDU_COMMAND_BUFFER_SIZE];
+@@ -113,9 +98,2 @@
+-        CAPDU cmd = {.data = input};
+-        RAPDU reply = {.data = output};
+-        assert(build_capdu(&cmd, request, length) == 0);
+-        assert(acquire_apdu_interface(DEVICE_APPLET_SESSION_CCID, BUFFER_OWNER_CCID) == 0);
+-        device_applet_session_prepare(DEVICE_APPLET_SESSION_CCID);
+-        process_apdu_from(&cmd, &reply, APDU_TRANSPORT_CCID);
+-        assert(reply.sw == SW_NO_ERROR && reply.len <= 255);
+-        assert(putchar(reply.len) != EOF && fwrite(output, 1, reply.len, stdout) == reply.len);
+-        release_apdu_interface(DEVICE_APPLET_SESSION_CCID, BUFFER_OWNER_CCID);
++        size_t body = card_exchange(request, length, output);
++        assert(putchar(body) != EOF && fwrite(output, 1, body, stdout) == body);
+@@ -122,0 +101 @@
++    end_dispatch();
+@@ -133,0 +113 @@
++    start_provider();
+--- a/combined_io.h
++++ b/combined_io.h
+@@ -14,4 +13,0 @@
+-void device_set_timeout(void (*callback)(void), uint16_t ms) {
+-    if (callback) assert(checking_io && callback == CCID_TimeExtensionLoop && ms == TIME_EXTENSION_PERIOD);
+-    else assert(ms == 0);
+-}
+--- a/include/common.h
++++ b/include/common.h
+@@ -89,0 +90,2 @@
++// Modified for the Cortez Builds S3 integration lab, 2026-12-16.
++#ifndef __packed
+@@ -90,0 +93 @@
++#endif
