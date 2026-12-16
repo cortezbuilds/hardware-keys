@@ -40,6 +40,14 @@ See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 GPL-3.0-only and the original firmware port uses MPL-2.0. See the
 [license scopes and exceptions](LICENSE).
 
+## Hardening and updates
+
+The [verified update design and emulator evidence](docs/hardening.md)
+cover signed application selection, interrupted trials, rollback and
+recovery. Encrypted restart remains unresolved. The existing lab firmware
+has no production update path. Keep the emulator fixtures off physical
+boards.
+
 ## Experimental cryptography
 
 The [hybrid and post-quantum evaluation](docs/post-quantum.md) covers
