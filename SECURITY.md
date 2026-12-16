@@ -33,8 +33,12 @@ and the need for private review without disclosing sensitive details.
 
 ## Current support boundary
 
-The two Pico reference profiles have lab-specific checks. The independent
-ESP32-S3 port has build evidence only. It has no authorized USB identity,
-credential store, update path or host operations. Never install a build probe.
+The two Pico reference profiles have lab-specific checks. Never install
+the independent Phase A build probe. The separate [Phase B lab](docs/oath.md)
+has one supported OATH profile for four public fixtures on a disposable board.
+Reject unrecognized active records, a changed ROM identity or store handle,
+and any fallback to host readers. Its flash is unencrypted. A zero-length
+name is a reusable tombstone and deletion can leave residual data. Never
+use a real credential. There is no general provisioning or update path.
 Review [source and distribution boundaries](docs/third-party.md) before
 adding a platform or distributing artifacts.

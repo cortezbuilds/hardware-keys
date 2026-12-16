@@ -1,0 +1,18 @@
+{
+  "bootloader/bootloader.bin": {
+    "bytes": 21536,
+    "sha256": "f6d4bc871563ba2497aa25be0bfe34e51b33fda401e0e239f8ef2118373d50cf"
+  },
+  "partition_table/partition-table.bin": {
+    "bytes": 3072,
+    "sha256": "636a63afa58e1e72452162cf46511fccef405dabf34b92a8395b6d89914543e4"
+  },
+  "ck_oath_lab.bin": {
+    "bytes": 276928,
+    "sha256": "e946a2878411d24a3b88f17349ce8697b83996528fbe163793cb5bcbe65d7d8c"
+  },
+  "ck_oath_lab.elf": {
+    "bytes": 4344564,
+    "sha256": "9ab0a962753ceb9223582c82323f39deb6c520f5b02eceda8f8652f0ab60569e"
+  }
+}

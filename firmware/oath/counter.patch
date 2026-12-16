@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# CanoKey Core applets/oath/oath.c, modified by Cortez Builds 2026-12-16.
+# Use offsetof, clear reused records and hash the current HOTP counter before returning.
+--- a/applets/oath/oath.c
++++ b/applets/oath/oath.c
+@@ -152,3 +152,3 @@
+   const size_t n_records = size / sizeof(OATH_RECORD);
+-  OATH_RECORD record;
++  OATH_RECORD record = {0};
+   size_t unoccupied = n_records; // append by default
+@@ -173,1 +173,2 @@
++  memset(&record, 0, sizeof(record));
+   record.name_len = name_len;
+@@ -364,1 +365,1 @@
+-  return write_file(OATH_FILE, record->challenge, file_offset + (size_t)&((OATH_RECORD *)0)->challenge,
++  return write_file(OATH_FILE, record->challenge, file_offset + offsetof(OATH_RECORD, challenge),
+@@ -526,7 +527,7 @@
+   } else if ((record.key[0] & OATH_TYPE_MASK) == OATH_TYPE_HOTP) {
++    // RFC 4226: hash the current factor, persist its successor before replying.
++    challenge_len = sizeof(record.challenge);
++    memcpy(challenge, record.challenge, challenge_len);
+     if (oath_increase_counter(&record) < 0) EXCEPT(SW_CONDITIONS_NOT_SATISFIED);
+     if (oath_update_challenge_field(&record, file_offset) < 0) return -1;
+-
+-    challenge_len = sizeof(record.challenge);
+-    memcpy(challenge, record.challenge, challenge_len);
+   } else {

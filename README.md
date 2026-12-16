@@ -11,9 +11,11 @@ reviewed firmware adapter. Pico identification rules live in the
 [Pico adapter](device_profiles/adapters/pico.py). The two reference
 firmwares remain separate from the [independent ESP32-S3 port](firmware/README.md).
 
-The CanoKey Core target is a build probe. It links command parsing and five
-ESP32-S3 platform functions. It has no enabled desktop operations. No
-hardware support or combined-image result is claimed for this target.
+The original CanoKey Core probe remains build-only. The separate
+[OATH lab image](firmware/oath/README.md) runs on a third ESP32-S3.
+[Physical checks](docs/oath.md) cover CCID, isolated PC/SC, public
+HOTP and TOTP answers, cold recovery and logical cleanup. This is a
+fixture-only command-line target. The desktop still uses the reference profiles.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses

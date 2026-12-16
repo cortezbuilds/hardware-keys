@@ -147,6 +147,8 @@ requires a separate decision. N15 remains an independent VM exercise.
 
 **Phase B · Hard** · After Phase A, use a separately authorized third board. Verify the independent OATH port through CCID and PC/SC, public RFC vectors, time handling, HOTP continuity after complete power loss and targeted cleanup. Document storage and provisioning risks. Keep real seeds out of the lab.
 
+[Phase B hardware results and limits](oath.md) · [Standalone build](../firmware/oath/README.md)
+
 ### [N15 · Test Linux desktop login integration](https://github.com/cortezbuilds/hardware-keys/issues/32)
 
 **Hard** · Use a disposable VM with recovery access. Verify success, removal and fallback without editing workstation PAM configuration.

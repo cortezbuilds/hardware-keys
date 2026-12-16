@@ -46,6 +46,9 @@ class Profile:
         if self == FIDO:
             from .adapters.pico import Fido
             return Fido
+        if self == OATH_LAB:
+            from .adapters.canokey import OathLab
+            return OathLab
         return None
 
     def supports(self, operation):
@@ -56,6 +59,7 @@ class Profile:
 OPENPGP = Profile(ESP32S3, "pico-openpgp")
 FIDO = Profile(ESP32S3, "pico-fido")
 CANOKEY_CORE = Profile(ESP32S3, "canokey-core")
+OATH_LAB = Profile(ESP32S3, "canokey-oath-lab")
 
 
 def valid_port(port):
