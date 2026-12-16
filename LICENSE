@@ -25,6 +25,9 @@ each license. Preserve the terms of third-party components.
 
 ## Exceptions
 
+The CanoKey Core patch `firmware/oath/counter.patch` retains the upstream
+[Apache-2.0 terms and notice](LICENSES/CanoKey-Apache-2.0.txt).
+
 The Pico OpenPGP patches `piv_lab/opensc-identity.patch` and
 `presence/openpgp-window.patch` remain under [AGPLv3](piv_lab/AGPL-3.0.txt).
 Upstream works, license texts, third-party excerpts and dependencies retain

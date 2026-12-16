@@ -36,6 +36,30 @@ Verify the pins with `git ls-tree -r HEAD | grep '^160000 '` inside Core
 and CanoKey Crypto. Core has three gitlinks. Its `test-real/shunit2`
 directory is an ordinary tree despite the entry in `.gitmodules`.
 
+## Phase B OATH lab
+
+The [OATH builder](../firmware/oath/build_lab.py) adds the following to the
+Phase A source set. See the [additional pins](../firmware/oath/inputs.json)
+and [device results](oath.md).
+
+- CanoKey Core at the same revision supplies `src/fs.c`, the OATH applet
+  and `pass.h` under Apache-2.0. The [local patch](../firmware/oath/counter.patch)
+  changes record initialization, structure offset calculation and HOTP order.
+  Keep the [upstream license and notice](../LICENSES/CanoKey-Apache-2.0.txt)
+  and mark these changes in any distributed patched source.
+- CanoKey Crypto headers `crypto-util.h` and `memzero.h` carry Apache-2.0.
+  [hmac.h](https://github.com/canokeys/canokey-crypto/blob/265d668d59105586a7c683f4412a4d262a7812be/include/hmac.h)
+  and `rand.h` carry MIT notices. Keep the notices for Tomas Dzetkulic and
+  Pavol Rusnak. The implementation uses ESP-IDF's Mbed TLS and RNG.
+  The two littlefs C files use the BSD-3-Clause terms linked above.
+- Espressif registry packages [esp_tinyusb 1.7.6~2](https://components.espressif.com/components/espressif/esp_tinyusb/versions/1.7.6~2)
+  and [tinyusb 0.21.0~6](https://components.espressif.com/components/espressif/tinyusb/versions/0.21.0~6)
+  supply the Apache-2.0 wrapper and MIT stack respectively.
+  The CCID class driver is local. No ST USB core or Pico SDK is staged.
+- The private PC/SC mapping is generated locally from the host's installed
+  libccid metadata. The host supplies pcsc-lite, libccid, pyscard and
+  bubblewrap. No driver, generated mapping or firmware image is bundled.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)

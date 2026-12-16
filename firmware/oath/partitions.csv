@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
+# Name, Type, SubType, Offset, Size, Flags
+factory, app, factory, 0x20000, 1M,
+oath, data, 0x40, 0x200000, 1M,

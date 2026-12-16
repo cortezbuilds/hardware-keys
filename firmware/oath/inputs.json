@@ -1,0 +1,24 @@
+{
+  "sha256": {
+    "applets/oath/oath.c": "c266db1b5bcf684becb4eeb5073a3f429603ef82767e056abdab9b87c7ded671",
+    "src/fs.c": "53d7abd78d56f7b3390c16db5805b83256f79a4dd3649b667fccb206b4a06903",
+    "littlefs/lfs.c": "a36d6a095785ddea9571d541d68d3e4ef01d5b255a99d17d3f07fb6ea60ea132",
+    "littlefs/lfs_util.c": "f2fbde533670560434bd9f5a547174cc7c5a4670a02c47b4bd85180dced8b2ec",
+    "include/pass.h": "0b6c56af5ccfd9e1bcf3abb92518437187074615ed4c324db98bc077130ae4c6",
+    "canokey-crypto/include/crypto-util.h": "ebf0f796c5e53bae3a9ccefceda68f57b90405c526cb9ef7a8d8b7e1a281e0ea",
+    "canokey-crypto/include/hmac.h": "1a4aaa8475e78533dc0902d3ae350e5eb31cf1f0e6c58c5fc097ef1e4d574c5b",
+    "canokey-crypto/include/memzero.h": "56936a1b9e59766d82e62c31f599b13b72665a40b82df0ee10d600b853be0509",
+    "canokey-crypto/include/rand.h": "1216eca19fafb8ffcd63eea24cb44c7d65acb23ec0276d42bb8519e055b4b333"
+  },
+  "patched_oath_sha256": "db0c820feb2cb742e4c0177e6237bca399a744d8bdb77d8b6f13becb6f99264a",
+  "components": {
+    "esp_tinyusb": {
+      "version": "1.7.6~2",
+      "checksums": "6d8f87c5a406f76add351040d690fe8d113c9a463d845b71e07ade1ff27c42ee"
+    },
+    "tinyusb": {
+      "version": "0.21.0~6",
+      "checksums": "e2ef6e62b8614bbcf081295599d3230d3699dfe69419cc5c6ab7d7969fef2d07"
+    }
+  }
+}
