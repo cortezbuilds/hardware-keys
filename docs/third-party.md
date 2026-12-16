@@ -139,6 +139,18 @@ Linux build. Retain the dated change markers, upstream notices and
 fixtures and the shared worker changes use MPL-2.0. No new dependency,
 credential material or target provisioning tool is distributed.
 
+## Integration Batch 4
+
+The [combined lab](../firmware/bringup/README.md) applies the three Batch 3
+patches to the same pinned source in disposable host and ESP32-S3 builds.
+The [RP and PIN patch](../firmware/bringup/rp.patch) modifies the same
+Apache-2.0 Core CTAP file. Retain the change notice and upstream license.
+The [reset barrier](../firmware/bringup/barrier.patch) modifies the
+MPL-2.0 lab multiplexer. The original port and firmware tests use MPL-2.0.
+The [host checks](../combined_lab/README.md) use GPL-3.0-only and the
+existing lab dependencies. The private-use restrictions for the shared
+USB pair still apply. Keep firmware, profiles and device data local.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)

@@ -27,15 +27,15 @@ def _require(ok, reason="private PC/SC session failed"):
         raise TransportError(reason)
 
 
-def _driver(root):
+def _driver(root, ids=OATH_LAB.adapter.usb.sysfs, name=_NAME):
     # Limit discovery to the lab VID/PID, even inside the private USB view.
     contents = root / "drivers/ifd-ccid.bundle/Contents"
     (contents / "Linux").mkdir(parents=True)
     metadata = plistlib.loads((_DRIVER / "Info.plist").read_bytes())
     _require(metadata["CFBundleExecutable"] == "libccid.so")
-    vid, pid = OATH_LAB.adapter.usb.sysfs
+    vid, pid = ids
     metadata.update(ifdVendorID=["0x" + vid], ifdProductID=["0x" + pid],
-                    ifdFriendlyName=[_NAME], ifdLogLevel="0x0001")
+                    ifdFriendlyName=[name], ifdLogLevel="0x0001")
     (contents / "Info.plist").write_bytes(plistlib.dumps(metadata))
     (contents / "Linux/libccid.so").symlink_to(_DRIVER / "Linux/libccid.so")
 
@@ -84,23 +84,23 @@ def _daemon(root, binding):
         sock.rmdir()
 
 
-def _reader(pc, context):
+def _reader(pc, context, expected=_NAME):
     for _ in range(100):
         rc, names = pc.SCardListReaders(context, [])
         if rc == pc.SCARD_E_NO_READERS_AVAILABLE:
             time.sleep(.05)
             continue
-        _require(rc == 0 and names == [_NAME + " 00 00"], "unexpected reader")
+        _require(rc == 0 and names == [expected + " 00 00"], "unexpected reader")
         return names[0]
     raise TransportError("private reader missing")
 
 
 @contextmanager
-def _card(pc, binding):
+def _card(pc, binding, expected=_NAME):
     rc, ctx = pc.SCardEstablishContext(pc.SCARD_SCOPE_SYSTEM)
     _require(rc == 0, "private context failed")
     try:
-        reader = _reader(pc, ctx)
+        reader = _reader(pc, ctx, expected)
         binding.check()
         rc, card, protocol = pc.SCardConnect(ctx, reader, pc.SCARD_SHARE_EXCLUSIVE, pc.SCARD_PROTOCOL_T1)
         _require(rc == 0, "exclusive T=1 connect failed")
@@ -124,11 +124,18 @@ def _card(pc, binding):
         _require(pc.SCardReleaseContext(ctx) == 0, "context release failed")
 
 
-def _host_is_idle():
+def _host_is_idle(*, during_private_session=False):
     # A stale filesystem socket can remain after pcscd exits. An active
     # daemon or systemd socket appears in the kernel's Unix socket table.
-    return not any(line.endswith((" /run/pcscd/pcscd.comm", " /var/run/pcscd/pcscd.comm"))
-                   for line in Path("/proc/net/unix").read_bytes().decode("ascii", "replace").splitlines())
+    table = Path("/proc/net/unix").read_bytes().decode("ascii", "replace")
+    for line in table.splitlines():
+        if line.endswith((" /run/pcscd/pcscd.comm", " /var/run/pcscd/pcscd.comm")):
+            # Connecting to the isolated daemon can expose its accepted stream
+            # under the daemon's path. Never ignore a listener, even mid-test.
+            if during_private_session and line.split()[3:6] == ["00000000", "0001", "03"]:
+                continue
+            return False
+    return True
 
 
 @contextmanager

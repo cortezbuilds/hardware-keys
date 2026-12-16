@@ -62,7 +62,7 @@ def composite_symbols(exported, code, link):
                     "missing or wrong composite binding for " + name)
 
 
-def symbols(text, link, *, composite=False):
+def symbols(text, link, *, composite=False, device=False):
     entries = [line.split() for line in text.splitlines() if line.strip()]
     # These three unreferenced -u roots come from IDF 5.5's generated link command.
     roots = {"__cxx_fatal_exception", "start_app", "start_app_other_cores"}
@@ -76,8 +76,17 @@ def symbols(text, link, *, composite=False):
         device_set_timeout mbedtls_ms_time source_read source_start bootloader_random_enable
         random32 random_buffer mbedtls_rnd mbedtls_psa_external_get_random
         psa_generate_key psa_generate_random psa_crypto_init mbedtls_memory_buffer_alloc_init
-        applets_install process_apdu_from ctap_process_cbor_stream_source_with_src
+        process_apdu_from ctap_process_cbor_stream_source_with_src
         openpgp_process_apdu piv_process_apdu oath_process_apdu ecc_sign ecc_generate ecdh""".split())
+    if device:
+        require(composite and not code.intersection({"applets_install", "admin_install", "pass_install",
+                                                     "test_transaction", "nor_mark", "check_volume"}),
+                "unexpected device entry point")
+        required.update("volume_boot volume_begin volume_cancel volume_finish lab_ctap_valid lab_rp usb_new_phy fs_format".split())
+    else:
+        required.add("applets_install")
+        require(not code.intersection({"volume_boot", "volume_begin", "usb_new_phy", "lab_rp"}),
+                "device activation in build-only target")
     require(required <= exported, "missing strong target functions " + str(sorted(required - exported)))
     forbidden = re.compile(r"^(?:getrandom$|rand$|srand$|random$|random_uniform|mbedtls_(?:entropy|"
                            r"platform_get_entropy|ctr_drbg|hmac_drbg|rsa|psa_rsa|psa_its)|"
@@ -103,6 +112,14 @@ def symbols(text, link, *, composite=False):
         "/work/crypto/libcanokey-crypto.a(ecc.c.obj)": "ecc_sign ecc_generate ecdh",
         "esp-idf/esp_hw_support/libesp_hw_support.a(hw_random.c.obj)": "esp_fill_random",
     }
+    if device:
+        providers.update({
+            "esp-idf/main/libmain.a(main.c.obj)": "device_usb_ready",
+            "esp-idf/main/libmain.a(volume.c.obj)": "platform_config_page_read platform_config_page_write "
+                "volume_boot volume_begin volume_cancel volume_finish",
+            "esp-idf/main/libmain.a(resident.c.obj)": "lab_ctap_valid lab_rp",
+            "esp-idf/usb/libusb.a(usb_phy.c.obj)": "usb_new_phy",
+        })
     for obj, names in providers.items():
         for name in names.split():
             require(origin.get(name) == obj, "wrong origin for " + name)
@@ -123,7 +140,7 @@ def check_limits(app, boot, data, bss, iram, largest, piv):
     require(0 < largest <= 4096 and 0 < piv <= 8192, "stack review required")
 
 
-def stack(root, code, *, composite=False):
+def stack(root, code, *, composite=False, device=False):
     frames, calls = {}, set()
     for folder in ("objects", "crypto", "idf/build/esp-idf/main"):
         for path in (root / folder).rglob("*.ci"):
@@ -148,9 +165,17 @@ def stack(root, code, *, composite=False):
     if composite:
         path.insert(path.index("core_dispatch"), "presence_dispatch")
         startup = {b for a, b in calls if a == "app_main"}
-        require(startup == {"platform_init", "abort", "mbedtls_memory_buffer_alloc_init",
-                            "psa_crypto_init", "platform_ready", "worker_start"},
-                "unreviewed startup path")
+        expected = {"platform_init", "abort", "mbedtls_memory_buffer_alloc_init",
+                    "psa_crypto_init", "platform_ready", "worker_start"}
+        if device:
+            expected.update("""composite_init composite_poll device_init diagnostics
+                gpio_config init_apdu_buffer link_pressed memset platform_now_ms usb_new_phy
+                uxTaskGetStackHighWaterMark vTaskDelay volume_boot worker_budget __indirect_call
+                emit field""".split())
+            require({b for a, b in calls if a == "diagnostics"} ==
+                    {"__indirect_call", "memset", "uart_param_config", "uart_set_pin"},
+                    "unreviewed diagnostics path")
+        require(startup == expected, "unreviewed startup path")
     require(("worker_main", "__indirect_call") in calls, "worker callback missing")
     for a, b in zip(path[1:], path[2:]):
         require((a, b) in calls, "missing call from " + a + " to " + b)
@@ -187,7 +212,7 @@ def plans(root, *, composite=False):
     return result
 
 
-def audit(root, inputs, *, composite=False):
+def audit(root, inputs, *, composite=False, device=False):
     build = root / "idf/build"
     for folder in (build, build / "bootloader"):
         check_config(json.loads((folder / "config/sdkconfig.json").read_text()))
@@ -196,13 +221,18 @@ def audit(root, inputs, *, composite=False):
         "0x0 bootloader/bootloader.bin", "0x20000 ck_platform.bin",
         "0x8000 partition_table/partition-table.bin"], "unexpected image layout")
     layout = (root / "idf/partitions.csv").read_text().splitlines()
+    data = "combined,data,0x41,0x300000,1M," if device else "oath,data,0x40,0x200000,1M,"
     require([line.replace(" ", "") for line in layout if line and not line.startswith("#")] ==
-            ["factory,app,factory,0x20000,1M,", "oath,data,0x40,0x200000,1M,"], "partition geometry")
+            ["factory,app,factory,0x20000,1M,", data], "partition geometry")
+    if device:
+        config = json.loads((build / "config/sdkconfig.json").read_text())
+        require(composite and config["ESP_MAIN_TASK_STACK_SIZE"] == 32768 and
+                config["PARTITION_TABLE_OFFSET"] == 0x8000, "combined lab runtime configuration")
     for item in ("start_app", "start_app_other_cores", "__cxx_fatal_exception"):
         require("-u " + item in (build / "build.ninja").read_text(), "unconfirmed IDF root")
     link = build / "ck_platform.map"
-    code = symbols((build / "symbols").read_text(), link.read_text(), composite=composite)
-    frames = stack(root, code, composite=composite)
+    code = symbols((build / "symbols").read_text(), link.read_text(), composite=composite, device=device)
+    frames = stack(root, code, composite=composite, device=device)
     files = {}
     for name in ("ck_platform.bin", "ck_platform.elf", "partition_table/partition-table.bin",
                  "bootloader/bootloader.bin", "ck_platform.map"):

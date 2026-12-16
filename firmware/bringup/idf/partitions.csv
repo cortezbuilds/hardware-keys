@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
+# Leave the separate OATH volume at [0x200000, 0x300000) unassigned.
+factory, app, factory, 0x20000, 1M,
+combined, data, 0x41, 0x300000, 1M,
