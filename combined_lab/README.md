@@ -6,6 +6,10 @@ general provisioning, firmware update or desktop integration. Use only a
 separately approved, isolated test host and public lab inputs. Keep signing
 tokens, other native token cables and production accounts out of the run.
 
+For [Batch 5](coexistence.md), follow the same installation, isolation
+and fresh enrollment requirements, then switch to the contention
+procedure before creating any FIDO credentials.
+
 ## Reproduce the offline checks
 
 Use the [build procedure](../firmware/bringup/README.md#build-and-simulate-offline),

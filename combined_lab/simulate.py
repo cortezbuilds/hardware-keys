@@ -84,6 +84,8 @@ def ceremony(ctap, lab, pin, action):
 
 
 def run(controller):
+    if not __debug__ or type(controller) is not Controller or type(controller.p) is not subprocess.Popen:
+        raise ValueError("use the Linux simulation subprocess only")
     # The simulated Core installs its public synthetic test credentials.
     user, admin = bytes(range(49, 55)), bytes(range(49, 57))
     exchange = controller.card
@@ -124,11 +126,34 @@ def run(controller):
     cards.observe(exchange, state)
     otp = applet.Applet(exchange)
     flow.start(otp, expected_handle=peers.handle)
+
+    # Reconcile the #59 local reset matrix against this target's simulated USB
+    # paths. No reset grants exist here. Never forward these probes to hardware.
+    def refused(flags, command, status):
+        visited, reply = controller.transfer(flags, command)
+        assert not visited and reply == status
+        cards.observe(exchange, state)
+        current = applet.Applet(exchange)
+        current.select()
+        assert current.handle == peers.handle and current.inventory() == flow.TYPES
+        fido._store(ctap, ask, guard, lab)
+
+    controller.press = False
+    cards.pgp(exchange)
+    cards.verify_pin(exchange, 0x83, admin)
+    refused(2, bytes.fromhex("00 e6 00 00 00"), b"\x6d\x00")  # Terminate OpenPGP
+    cards.piv(exchange)
+    cards.piv_auth(exchange)
+    refused(2, bytes.fromhex("00 fb 00 00 00"), b"\x6d\x00")  # Reset PIV
+    refused(0, b"\x07", b"\xf1")  # CTAP Reset
+    # Core provides OATH reset through Admin only. Even its SELECT must fail.
+    refused(2, bytes.fromhex("00 a4 04 00 05 f0 00 00 00 00 00"), b"\x6a\x82")
     controller.reboot()
     cards.observe(exchange, state)
     flow.finish(applet.Applet(exchange), otp.handle)
     fido._store(ctap, ask, guard, lab)
     lab.allowed = "login"
+    controller.ready()
     ceremony(ctap, lab, pin, "login")
     fido._store(ctap, ask, guard, lab, delete=True)
     fido._absent(ctap, ask, lab)

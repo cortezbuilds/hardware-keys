@@ -197,9 +197,12 @@ on interface changes. Storage and administration run only in simulation.
 disposable target for [sequential acceptance](../combined_lab/README.md).
 The [physical run](bringup.md) verified all four applets, two browser
 sign-ins around a power cut and 94 public OATH results.
-Keep the independent devices as references. Whole-image rollback remains
-possible. Concurrent requests, removal during work and scoped resets need
-separate testing in Batch 5 before the desktop work in Batch 6.
+[Batch 5](coexistence.md) observed both busy responses, canceled a waiting
+request and verified credentials after native USB removal during Selection
+and again after full power loss. Scoped reset evidence is limited to
+isolated copies. Keep the independent devices as references. Whole-image
+rollback remains possible. Batch 6 still needs to bind the serial-less
+combined target before exposing any operation in the desktop app.
 
 ## Later optional work
 

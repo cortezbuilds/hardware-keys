@@ -136,19 +136,28 @@ def _verify_packed(response, digest):
     raise ValueError("altered challenge accepted")
 
 
-def _make(ctap, press):
+def _make(ctap, press, cue=None):
     digest = secrets.token_bytes(32)
-    signals = []
+    require(cue is None or (press and callable(cue)))
+    requested = False
+
+    def keepalive(status):
+        nonlocal requested
+        if status == STATUS.UPNEEDED and not requested:
+            requested = True
+            if cue is not None:
+                cue()
+
     started = monotonic()
     try:
         result = ctap.make_credential(digest, {"id": "lab.invalid"}, {"id": bytes([1])}, _PARAMS,
-                                      on_keepalive=signals.append)
+                                      on_keepalive=keepalive)
     except CtapError as exc:
         elapsed = monotonic() - started
         require(not press and exc.code == CtapError.ERR.OPERATION_DENIED)
-        require(STATUS.UPNEEDED in signals and 29 <= elapsed <= 46)
+        require(requested and 29 <= elapsed <= 46)
         return elapsed
-    require(press)
+    require(press and (cue is None or requested))
     _verify_packed(result, digest)
 
 
@@ -198,7 +207,7 @@ def _no_assertion(ctap, ask, allow):
 
 
 class _BrowserLab(Lab):
-    """Accept exactly one creation and two assertions around a closed interval."""
+    """Accept exactly one creation and only the assertions released by the supervisor."""
 
     def __init__(self, origin, guard):
         # The library logs credential IDs at INFO on registration and login.
