@@ -1,0 +1,17 @@
+! SPDX-License-Identifier: GPL-3.0-only
+DisplayManager.servers: :0 Lab local /usr/bin/Xvfb :0 -screen 0 1024x768x24 -nolisten tcp -fp /usr/share/fonts/misc
+DisplayManager.requestPort: 0
+DisplayManager.errorLogFile: /run/xdm.log
+DisplayManager.pidFile: /run/xdm.pid
+DisplayManager.authDir: /var/lib/xdm
+DisplayManager*authFile: /run/xdm.auth
+DisplayManager*authorize: true
+DisplayManager*authName: MIT-MAGIC-COOKIE-1
+DisplayManager*grabServer: false
+DisplayManager*session: /usr/bin/lab-session
+DisplayManager*systemShell: /bin/sh
+DisplayManager*userPath: /usr/bin
+DisplayManager*failsafeClient: /usr/bin/false
+DisplayManager*terminateServer: true
+DisplayManager*openDelay: 1
+DisplayManager*openRepeat: 5

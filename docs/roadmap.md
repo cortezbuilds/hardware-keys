@@ -153,6 +153,8 @@ requires a separate decision. N15 remains an independent VM exercise.
 
 **Hard** · Use a disposable VM with recovery access. Verify success, removal and fallback without editing workstation PAM configuration.
 
+[Diskless XDM lab, commands and evidence](../desktop_login/README.md)
+
 ### [N16 · Assess combined OpenPGP, PIV and FIDO2](https://github.com/cortezbuilds/hardware-keys/issues/33)
 
 **Phase C · Very hard** · After N14, evaluate the independent port with N17 in one PR. Check source rights, USB endpoint budget, memory, persistence and isolation. Require simultaneous regression results or document blockers and a split-device design.
@@ -165,6 +167,22 @@ requires a separate decision. N15 remains an independent VM exercise.
 offline assessment measured resource costs and tested USB contention
 and applet boundaries. Platform services, stack margins and persistent
 state still block a combined device. No hardware parity claim.
+
+### Independent integration follow-up
+
+The [integration backlog](https://github.com/cortezbuilds/hardware-keys/milestone/3)
+groups the Phase C blockers into six proposed review batches. Follow the
+dependencies and stop conditions in each issue. Scheduling a batch does
+not authorize hardware changes.
+
+| Batch | Issues | Decision |
+| --- | --- | --- |
+| 1 | [#54](https://github.com/cortezbuilds/hardware-keys/issues/54), [#55](https://github.com/cortezbuilds/hardware-keys/issues/55) | Establish time and entropy sources, supported operations and memory limits. |
+| 2 | [#56](https://github.com/cortezbuilds/hardware-keys/issues/56), [#57](https://github.com/cortezbuilds/hardware-keys/issues/57) | Assign distinct lab identities and connect USB and presence handling. |
+| 3 | [#58](https://github.com/cortezbuilds/hardware-keys/issues/58), [#59](https://github.com/cortezbuilds/hardware-keys/issues/59) | Separate stored state, provisioning and reset boundaries. |
+| 4 | [#60](https://github.com/cortezbuilds/hardware-keys/issues/60), [#61](https://github.com/cortezbuilds/hardware-keys/issues/61) | Check OpenPGP, PIV, FIDO2 and OATH on a disposable board. |
+| 5 | [#62](https://github.com/cortezbuilds/hardware-keys/issues/62) | Exercise coexistence, removal, reset and cold recovery. |
+| 6 | [#63](https://github.com/cortezbuilds/hardware-keys/issues/63) | Validate the combined desktop adapter and GUI. |
 
 ## Later optional work
 

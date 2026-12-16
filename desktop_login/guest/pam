@@ -1,0 +1,13 @@
+#%PAM-1.0
+# SPDX-License-Identifier: GPL-3.0-only
+# Only inside this disposable guest. Both accounts require a password.
+auth requisite pam_unix.so
+auth [success=done auth_err=ignore default=die] pam_succeed_if.so quiet user = rescue
+auth requisite pam_exec.so quiet /usr/bin/lab-trace required
+auth requisite pam_n15_prompt.so
+auth [success=done auth_err=ignore default=die] pam_u2f.so authfile=/run/keys origin=pam://n15-vm userpresence=1 userverification=0 pinverification=1 nodetect authpending_file=/run/pending
+auth optional pam_exec.so quiet /usr/bin/lab-trace absent
+auth requisite pam_deny.so
+account required pam_unix.so
+password required pam_deny.so
+session required pam_unix.so

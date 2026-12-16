@@ -1,0 +1,213 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Runs only as PID 1 in our diskless guest.
+[ "$$" = 1 ] && [ -f /etc/xdm-config ] && [ ! -e /proc/1 ] || exit 1
+export PATH=/usr/bin LC_ALL=C HOME=/root
+set -eu
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+exec </dev/ttyS0 >/dev/ttyS0 2>/dev/null
+stty -echo -echonl
+shutdown() {
+    echo 'N15 STOP'
+    poweroff -f
+    sleep 60
+}
+trap shutdown EXIT
+umask 077
+mkdir /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+chmod 1777 /tmp /var/tmp /dev/shm
+chown 1001:1001 /home/lab
+chown 1002:1002 /home/rescue
+chmod 700 /home/lab /home/rescue /root
+secret() { head -c 18 /dev/urandom | xxd -p; }
+lab=$(secret)
+rescue=$(secret)
+{
+    echo 'root:!:19000:0:99999:7:::'
+    echo "lab:$(echo "$lab" | mkpasswd -m sha512 -P 0):19000:0:99999:7:::"
+    echo "rescue:$(echo "$rescue" | mkpasswd -m sha512 -P 0):19000:0:99999:7:::"
+} >/etc/shadow
+# Smoke fixture uses the public P-256 generator and a meaningless handle.
+smoke() {
+    x=6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296
+    y=4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5
+    echo "lab:c21va2U=,$(echo "$x$y" | xxd -r -p | base64 -w 0),es256,+presence+pin" >/run/keys
+}
+export DISPLAY=:0 XAUTHORITY=/run/xdm.auth
+wait_for() {
+    count=0
+    until "$@" >/dev/null 2>&1; do
+        count=$((count+1))
+        if [ "$count" -ge 280 ]; then
+            echo 'N15 TIMEOUT'
+            return 1
+        fi
+        sleep 0.1
+    done
+}
+greeter() {
+    wait_for xdotool search --onlyvisible --class xlogin
+    sleep 0.6
+}
+submit() {
+    greeter
+    xdotool type --delay 25 "$1"
+    xdotool key Return
+    sleep 0.5
+    printf '%s' "$2" | xdotool type --delay 20 --file -
+    xdotool key Return
+}
+desktop() {
+    wait_for test -f "/home/$1/active"
+    test "$(stat -c %u "/home/$1/active")" = "$2"
+    xdotool search --onlyvisible --name "^Session-$1$" >/dev/null
+    rm -f "/home/$1/active"
+    sleep 4
+    greeter
+}
+one_key() {
+    set -- /dev/hidraw*
+    [ "$#" = 2 ] || return 1
+    key=
+    keyboard=
+    parent=
+    for dev in "$@"; do
+        [ -c "$dev" ] || return 1
+        device=$(readlink -f "/sys/class/hidraw/${dev##*/}/device") || return 1
+        board=${device%/*/*}
+        [ -z "$parent" ] || [ "$parent" = "$board" ] || return 1
+        parent=$board
+        digest=$(sha256sum "$device/report_descriptor") || return 1
+        case "${digest%% *}" in
+            f700d2c7f19d0de478ff93d3d6b6f11d80b1a166823f03227e4d25db68a42984) key=$dev ;;
+            fc1d459bc38223a44af42cb7104b640f5813cccd311533772dcfb4e55458f61c) keyboard=$dev ;;
+            *) return 1 ;;
+        esac
+    done
+    [ -n "$key" ] && [ -n "$keyboard" ] && [ "$(cat "$parent/idVendor")" = 2e8a ] &&
+        [ "$(cat "$parent/idProduct")" = 10fe ]
+}
+no_key() {
+    set -- /dev/hidraw*
+    [ ! -e "$1" ]
+}
+policy() {
+    awk '
+        /^pin retries:/ { rows++; if ($0 == "pin retries: 8") full++ }
+        /^options: / {
+            options++
+            n = split(substr($0, 10), a, ", ")
+            for (i = 1; i <= n; i++) {
+                if (a[i] == "alwaysUv") uv++
+                if (a[i] == "clientPin") pin++
+                if (a[i] == "noalwaysUv" || a[i] == "noclientPin") bad++
+            }
+        }
+        END { exit !(rows == 1 && full == 1 && options == 1 && uv == 1 && pin == 1 && !bad) }
+    '
+}
+mapping() {
+    # pamu2fcfg may end at EOF without a newline. Require one nonresident
+    # ES256 record with a 64-byte public key, presence and PIN verification.
+    awk -F, '
+        NR == 1 && NF == 4 && $1 ~ /^lab:[A-Za-z0-9+\/]+=*$/ &&
+            length($1) % 4 == 0 && $2 ~ /^[A-Za-z0-9+\/]+==$/ && length($2) == 88 &&
+            $3 == "es256" && $4 == "+presence+pin" { valid = 1 }
+        END { exit !(NR == 1 && valid) }
+    '
+}
+full_retries() {
+    one_key
+    timeout 12 fido2-token -L >/run/manifest
+    [ "$(wc -l </run/manifest)" = 1 ]
+    grep -q "^$key: vendor=0x2e8a, product=0x10fe " /run/manifest
+    timeout 12 fido2-token -I "$key" >/run/info
+    policy </run/info
+}
+read_pin() {
+    IFS= read -r pin
+    case "$pin" in ''|*[!0-9]*) exit 1 ;; esac
+    [ "${#pin}" -ge 6 ] && [ "${#pin}" -le 63 ] || exit 1
+}
+pending() {
+    test -f /run/required && test ! -f /run/absent || return 1
+    test -f /run/hidden || return 1
+    # A stale marker cannot authorize input after an XDM crash.
+    for fd in /proc/[0-9]*/fd/*; do
+        if test "$fd" -ef /run/hidden; then
+            return 0
+        fi
+    done
+    return 1
+}
+hardware() {
+    wait_for one_key
+    echo 'N15 DEVICE'
+    full_retries
+    echo 'N15 REGISTER'
+    read_pin
+    full_retries
+    # No controlling terminal or user-selected device list.
+    printf '%s\n' "$pin" | timeout 48 setsid -w pamu2fcfg -N -u lab -o pam://n15-vm -t ES256 >/run/keys
+    unset pin
+    echo 'N15 ENROLLED'
+    mapping </run/keys
+    echo 'N15 MAPPED'
+    sleep 1
+    full_retries
+    sha256sum /run/keys >/run/digest
+    echo 'N15 LOGIN'
+    read_pin
+    full_retries
+    submit lab "$lab"
+    wait_for pending
+    window=$(xdotool search --onlyvisible --class xlogin)
+    case "$window" in ''|*[!0-9]*) exit 1 ;; esac
+    sleep 1
+    one_key
+    test "$window" = "$(xdotool search --onlyvisible --class xlogin)"
+    pending
+    echo 'N15 PENDING'
+    printf '%s' "$pin" | xdotool type --delay 35 --file -
+    unset pin
+    xdotool key Return
+    desktop lab 1001
+    test -f /run/required && test ! -e /run/absent || exit 1
+    full_retries
+    rm -f /run/required
+    echo 'N15 REMOVE'
+    IFS= read -r action
+    test "$action" = removed
+    wait_for no_key
+    sha256sum -c /run/digest >/dev/null
+}
+
+xdm -nodaemon -config /etc/xdm-config </dev/null >/dev/null 2>&1 &
+submit rescue "$rescue"
+desktop rescue 1002
+echo 'N15 RECOVERY'
+if grep -qw n15.live /proc/cmdline; then
+    hardware
+else
+    smoke
+fi
+# Retain the same lab password and credential mapping after removal.
+no_key
+submit lab "$lab"
+wait_for test -e /run/required
+wait_for test -e /run/absent
+sleep 4
+test ! -f /home/lab/active
+greeter
+echo 'N15 DENIED'
+submit rescue "$rescue"
+desktop rescue 1002
+test ! -f /home/lab/active
+no_key
+echo 'N15 FALLBACK'
+echo 'N15 PASS'
+poweroff -f
+sleep 60

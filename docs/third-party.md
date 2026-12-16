@@ -122,6 +122,23 @@ tested environments. The repository does not bundle these packages.
 Python, libusb, PC/SC, CCID drivers, OpenSC, GnuPG, Git, OpenSSH and the
 browser also come from the host.
 
+### Isolated login lab
+
+The [diskless guest](../desktop_login/README.md) is assembled locally.
+The launcher uses distribution packages. No kernel, package archive,
+guest image, font or generated mapping is part of this repository.
+
+| Component | Tested inputs and terms from package metadata |
+| --- | --- |
+| Virtualization | QEMU 11.1.4 with the USB host module and SeaBIOS 1.17.0 have multiple component licenses. Consult the package notices for each binary. Bubblewrap 0.13.1 uses LGPL-2.1-or-later. |
+| Authentication | Linux-PAM 1.7.3, [pam-u2f 1.4.0](https://github.com/Yubico/pam-u2f/tree/pam_u2f-1.4.0) including pamu2fcfg (BSD-2-Clause), libfido2 1.17.0 (BSD-2-Clause). |
+| Display | XDM 1.1.17 (MIT), Xvfb 21.1.26 (MIT and GPL-2.0-only package), twm 1.0.13.1 (LicenseRef-twm), xdotool 4.20260303.1 (BSD-3-Clause) and xmessage 1.0.7 (X11). |
+
+The Linux kernel, BusyBox, util-linux, GNU core utilities, cpio, X
+libraries, keyboard data and fonts have separate notices. See the
+[image builder](../desktop_login/image.py) for the runtime selection.
+Any image redistribution would need its own full inventory and review.
+
 ## Before distributing source or binaries
 
 1. Compare the package contents, compiler dependencies and application and
