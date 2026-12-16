@@ -27,9 +27,11 @@ storage recovery, provisioning and independent resets for all four applets
 on disposable Linux copies. The separate [Batch 4 image](firmware/bringup/README.md)
 connects all four applets on a disposable ESP32-S3. Its [supervised checks](combined_lab/README.md)
 use private USB test IDs and a dedicated storage region. The [hardware
-results](docs/bringup.md) cover a sequential run and recovery after full
-power loss. The desktop
-still recognizes only the reference profiles.
+results](docs/bringup.md) cover sequential use. [Batch 5](docs/coexistence.md)
+verified predictable busy responses, cancellation and credential recovery
+after native USB removal and full power loss. Destructive applet resets
+were tested only on isolated copies. The desktop still recognizes only
+the reference profiles.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses

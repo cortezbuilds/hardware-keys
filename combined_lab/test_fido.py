@@ -61,6 +61,26 @@ class CombinedFido(unittest.TestCase):
             with patch.object(fido, "monotonic", side_effect=[1, 31]), self.assertRaises(ValueError):
                 fido._make(ctap, False)
 
+    def test_cue_requires_first_presence_keepalive(self):
+        ctap, cue = Mock(), Mock()
+
+        def request(*args, on_keepalive):
+            on_keepalive(STATUS.PROCESSING)
+            cue.assert_not_called()
+            on_keepalive(STATUS.UPNEEDED)
+            on_keepalive(STATUS.UPNEEDED)
+
+        ctap.make_credential.side_effect = request
+        with patch.object(fido, "_verify_packed"):
+            fido._make(ctap, True, cue)
+            cue.assert_called_once_with()
+            ctap.make_credential.side_effect = None
+            with self.assertRaises(ValueError):
+                fido._make(ctap, True, cue)
+            with self.assertRaises(ValueError):
+                fido._make(ctap, False, cue)
+            cue.assert_called_once_with()
+
     def test_packed_signature_and_no_issuer(self):
         private = ec.generate_private_key(ec.SECP256R1())
         key = ES256.from_cryptography_key(private.public_key())

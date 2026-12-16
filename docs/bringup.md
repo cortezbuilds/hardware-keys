@@ -130,4 +130,5 @@ cannot detect whole-image rollback. There is no secure boot, encrypted
 flash, production attestation or supported desktop profile. One
 successful sequence cannot establish simultaneous operation, removal
 during a command, reset isolation or a reliable host recovery policy.
-Those remain separate gates in [Batch 5](roadmap.md).
+See [Batch 5](coexistence.md) for subsequent contention, removal,
+recovery and isolated reset evidence.
