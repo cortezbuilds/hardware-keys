@@ -42,8 +42,13 @@ name is a reusable tombstone and deletion can leave residual data. Never
 use a real credential. There is no general provisioning or update path.
 The [Phase C measurements](docs/combined.md) have no device profile.
 Keep the test USB bindings, synthetic timers and partial links off devices.
-Require independent evidence of entropy, persistence, presence and removal
-handling before enabling a combined target.
+The separate [Batch 4 lab](firmware/bringup/README.md) is restricted
+to supervised experiments. Remove other tokens and bind both USB routes
+to the verified ROM and image. The combined USB ID is shared and has no
+serial. Its marker and journal cannot authenticate firmware or detect
+whole-image rollback. Never erase a separate OATH store or use the
+combined image for a real account. Require independent coexistence,
+cancellation, removal and reset evidence before considering desktop use.
 
 Review [source and distribution boundaries](docs/third-party.md) before
 adding a platform or distributing artifacts.

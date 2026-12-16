@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/applets/ctap/ctap.c
++++ b/applets/ctap/ctap.c
+@@ -4 +4 @@
+-// Modified for the Cortez Builds Linux storage fixture, 2026-12-16.
++// Modified for the Cortez Builds disposable combined lab, 2026-12-16.
+@@ -1654,0 +1655,4 @@
++  const bool resident = mc->options.rk == OPTION_TRUE;
++  if (!lab_rp(mc->rp_id_hash, resident) ||
++      (resident && (mc->user.id_size != 32 || mc->ext_large_blob_key || mc->ext_has_cred_blob ||
++                    mc->ext_third_party_payment))) return CTAP2_ERR_OPERATION_DENIED;
+@@ -1660,0 +1665 @@
++  if (resident && !pin_set) return CTAP2_ERR_PIN_NOT_SET;
+@@ -1917,0 +1923 @@
++  if (!lab_rp(ga.rp_id_hash, false)) return CTAP2_ERR_OPERATION_DENIED;

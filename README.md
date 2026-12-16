@@ -15,7 +15,7 @@ The original CanoKey Core probe remains build-only. The separate
 [OATH lab image](firmware/oath/README.md) runs on a third ESP32-S3.
 [Physical checks](docs/oath.md) cover CCID, isolated PC/SC, public
 HOTP and TOTP answers, cold recovery and logical cleanup. This is a
-fixture-only command-line target. The desktop still uses the reference profiles.
+fixture-only command-line target.
 
 The [combined firmware assessment](docs/combined.md) keeps these three
 roles separate. The [Batch 1 probe](firmware/integration/README.md) links
@@ -24,8 +24,12 @@ the restricted crypto provider and worker for ESP32-S3. The
 to real applet handlers in simulation. The ESP32-S3 build leaves USB
 startup disabled. The [Batch 3 lab](firmware/storage/README.md) tests
 storage recovery, provisioning and independent resets for all four applets
-on disposable Linux copies. No combined installation path or host profile
-is enabled.
+on disposable Linux copies. The separate [Batch 4 image](firmware/bringup/README.md)
+connects all four applets on a disposable ESP32-S3. Its [supervised checks](combined_lab/README.md)
+use private USB test IDs and a dedicated storage region. The [hardware
+results](docs/bringup.md) cover a sequential run and recovery after full
+power loss. The desktop
+still recognizes only the reference profiles.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses

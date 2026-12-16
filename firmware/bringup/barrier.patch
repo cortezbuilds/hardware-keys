@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MPL-2.0
+--- a/mux.c
++++ b/mux.c
+@@ -107,1 +107,5 @@
+     if (op.phase != SENDING) return;
++    // Let clients issue the next command immediately after a successful
++    // reset reply. Session revocation includes asynchronous key generation.
++    if (dirty && ((op.lane == HID && op.command == INIT) ||
++                  (op.lane == CARD && (op.command == POWER_OFF || op.command == POWER_ON)))) return;

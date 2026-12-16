@@ -193,8 +193,13 @@ and a reproducible ESP32-S3 link. Keep the three boards separate.
 explicit provisioning, interrupted writes and two four-by-four matrices
 for changes and scoped resets. The shared worker revokes authorization
 on interface changes. Storage and administration run only in simulation.
-A device still needs bounded storage, a durable rollback policy and
-separate physical USB, timing, power loss and cross-transport acceptance.
+[Batch 4](../firmware/bringup/README.md) adds a separate, bounded
+disposable target for [sequential acceptance](../combined_lab/README.md).
+The [physical run](bringup.md) verified all four applets, two browser
+sign-ins around a power cut and 94 public OATH results.
+Keep the independent devices as references. Whole-image rollback remains
+possible. Concurrent requests, removal during work and scoped resets need
+separate testing in Batch 5 before the desktop work in Batch 6.
 
 ## Later optional work
 
