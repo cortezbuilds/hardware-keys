@@ -19,7 +19,7 @@ enum { CARD = 1, CBOR = 2, RESET = 3, POLL_MS = 5, STABLE_MS = 20, WAIT_MS = 300
 // The worker alone owns Core and calls the synchronous presence hook.
 // Only the waiting token is published to the USB task.
 static uint32_t active, waiting;
-static uint8_t transport;
+static uint8_t transport, previous;
 static bool armed, asked;
 _Static_assert(__atomic_always_lock_free(sizeof(waiting), 0), "Native token loads required");
 
@@ -92,15 +92,20 @@ static void revoke(void) {
 bool presence_dispatch(uint32_t token, const uint8_t *in, size_t n, uint8_t *out, size_t *written) {
     if (!token || active || !in || !n || !out || !written) return false;
     *written = 0;
-    if (n == 1 && in[0] == RESET) {
+    bool reset = n == 1 && in[0] == RESET;
+    // A real operation on the other interface ends the prior session.
+    // Busy replies and transport-only messages never reach this worker.
+    if (reset || (armed && previous && in[0] != previous)) {
+        previous = 0;
         armed = false;
         revoke();
         if (worker_cancelled(token) || pke_buffer_clear() || !apdu_session_can_preempt() ||
             cp_initialize(true) || worker_cancelled(token)) return false;
         armed = true;
-        return true;
+        if (reset) return true;
     }
     if (!armed) return false;
+    previous = in[0];
     active = token;
     transport = in[0];
     asked = false;

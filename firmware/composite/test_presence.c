@@ -131,6 +131,14 @@ int main(void) {
     reset(true);
     blocked();
     reset(false);
+    run(PRESS, 2, USER_PRESENCE_OK);
+    rotate_fail = true;
+    authorized = cached = more = true;
+    blocked();  // Switching to CCID fails while rotating token material.
+    assert(!authorized && !cached && !more);
+    rotate_fail = false;
+    blocked();  // No implicit rearming after the failed switch.
+    reset(false);
     for (uint8_t lane = 1; lane <= 2; ++lane) {
         run(PRESS, lane, USER_PRESENCE_OK);
         for (int s = MISS; s <= STUCK; ++s) run(s, lane, USER_PRESENCE_TIMEOUT);

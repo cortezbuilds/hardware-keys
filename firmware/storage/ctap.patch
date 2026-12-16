@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/applets/ctap/ctap.c
++++ b/applets/ctap/ctap.c
+@@ -3,0 +4,2 @@
++// Modified for the Cortez Builds Linux storage fixture, 2026-12-16.
++#include "ctap_lab.h"
+@@ -116,18 +117,0 @@
+-}
+-
+-static bool ctap_littlefs_state_present(void) {
+-  uint8_t buf[KH_KEY_SIZE];
+-  uint8_t pin_ctr;
+-  CTAP_dc_general_attr attr;
+-  const int cert_size = get_file_size(CTAP_CERT_FILE);
+-  const int pin_attr_len = read_attr(CTAP_CERT_FILE, PIN_ATTR, buf, sizeof(buf));
+-  if (pin_attr_len != 0 && pin_attr_len != PIN_HASH_SIZE_P1) return false;
+-
+-  return get_file_size(DC_FILE) >= 0 && get_file_size(DC_META_FILE) >= 0 && cert_size > 0 &&
+-         cert_size <= MAX_CERT_SIZE && get_file_size(LB_FILE) >= 0 &&
+-         read_attr(DC_FILE, DC_GENERAL_ATTR, &attr, sizeof(attr)) == sizeof(attr) &&
+-         read_attr(CTAP_CERT_FILE, KEY_ATTR, buf, PRI_KEY_SIZE) == PRI_KEY_SIZE &&
+-         read_attr(CTAP_CERT_FILE, SIGN_CTR_ATTR, buf, 4) == 4 &&
+-         (pin_attr_len == 0 || read_attr(CTAP_CERT_FILE, PIN_CTR_ATTR, &pin_ctr, sizeof(pin_ctr)) == sizeof(pin_ctr)) &&
+-         read_attr(CTAP_CERT_FILE, KH_KEY_ATTR, buf, KH_KEY_SIZE) == KH_KEY_SIZE &&
+-         read_attr(CTAP_CERT_FILE, HE_KEY_ATTR, buf, HE_KEY_SIZE) == HE_KEY_SIZE;
+@@ -317,0 +302 @@
++  if (dc_ok && n_dc > LAB_CTAP_LIMIT) return 0;
+@@ -326,0 +312 @@
++  if (capacity > LAB_CTAP_LIMIT - attr.numbers) capacity = LAB_CTAP_LIMIT - attr.numbers;
+@@ -338,0 +325 @@
++#if 0 // The lab rejects partial records and never repairs them on startup or access.
+@@ -373,0 +361 @@
++#endif
+@@ -483,4 +471 @@
+-  if (ctap_config_read_platform(cfg) == 0) return 0;
+-
+-  ctap_config_default(cfg);
+-  return 0;
++  return ctap_config_read_platform(cfg);
+@@ -1026 +1011,2 @@
+-  const bool has_littlefs_state = ctap_littlefs_state_present();
++  if (reset > 1) return CTAP2_ERR_UNHANDLED_REQUEST;
++  const bool has_littlefs_state = !reset && lab_ctap_valid();
+@@ -1029 +1015,2 @@
+-  const bool runtime_reset = reset || runtime_reset_pending || !has_complete_state;
++  if (!reset && !has_complete_state) return CTAP2_ERR_UNHANDLED_REQUEST;
++  const bool runtime_reset = reset || runtime_reset_pending;
+@@ -1044,6 +1031,2 @@
+-  // Platform-backed CTAP config is part of the install completion marker. If
+-  // either platform config is absent or invalid, rebuild CTAP state.
+-  if (!reset && has_complete_state) {
+-    DBG_MSG("CTAP initialized\n");
+-    return 0;
+-  }
++  if (!reset) return 0;
++  // Only an explicit first installation or a reviewed reset can reach here.
+@@ -1056,0 +1040 @@
++  if (set_pin_retries(8) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -1076,2 +1060 @@
+-  DBG_MSG("CTAP reset and initialized\n");
+-  return 0;
++  return lab_ctap_valid() ? 0 : CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -1178,28 +1161,2 @@
+-  if (read_attr(DC_FILE, DC_GENERAL_ATTR, &attr, sizeof(attr)) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-  if (attr.pending_op != CTAP_DC_PENDING_NONE) {
+-    DBG_MSG("Rolling back credential operations\n");
+-    ctap_credential_management_reset_state();
+-    if (get_file_size(DC_FILE) >= (int)((attr.pending_index + 1) * sizeof(CTAP_discoverable_credential))) {
+-      CTAP_discoverable_credential dc;
+-      if (read_file(DC_FILE, &dc, (lfs_soff_t)(attr.pending_index * sizeof(CTAP_discoverable_credential)),
+-                    sizeof(CTAP_discoverable_credential)) < 0)
+-        return CTAP2_ERR_UNHANDLED_REQUEST;
+-      if (!dc.deleted) {
+-        // Roll back an interrupted add by tombstoning the just-written
+-        // credential. For interrupted delete this is already true.
+-        DBG_MSG("Delete cred at %lu\n", (unsigned long)attr.pending_index);
+-        dc.deleted = true;
+-        if (write_file(DC_FILE, &dc, (lfs_soff_t)(attr.pending_index * sizeof(CTAP_discoverable_credential)),
+-                       sizeof(CTAP_discoverable_credential), 0) < 0)
+-          return CTAP2_ERR_UNHANDLED_REQUEST;
+-      }
+-    }
+-    // Metadata is denormalized for fast RP enumeration, so recompute it after
+-    // the credential file has been restored to a consistent state.
+-    uint8_t rebuild_err = ctap_rebuild_rp_meta_counts();
+-    if (rebuild_err) return rebuild_err;
+-    if (attr.pending_op == CTAP_DC_PENDING_DELETE && attr.numbers > 0) attr.numbers--;
+-
+-    attr.pending_op = CTAP_DC_PENDING_NONE;
+-    if (write_attr(DC_FILE, DC_GENERAL_ATTR, &attr, sizeof(attr)) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-  }
++  if (read_attr(DC_FILE, DC_GENERAL_ATTR, &attr, sizeof(attr)) != sizeof(attr) ||
++      attr.pending_op != CTAP_DC_PENDING_NONE) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -1393,0 +1351 @@
++  if (pos >= LAB_CTAP_LIMIT) return CTAP2_ERR_KEY_STORE_FULL;

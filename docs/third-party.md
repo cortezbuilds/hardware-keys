@@ -128,6 +128,17 @@ tests use MPL-2.0. Host adapter tests use GPL-3.0-only. The shared USB
 test pair is restricted to [private tests](https://pid.codes/1209/0001/).
 Never manufacture, sell or distribute a device using this pair.
 
+## Integration Batch 3
+
+The [Linux storage lab](../firmware/storage/README.md) reuses the Batch 2
+components and version pins. The [configuration and OATH](../firmware/storage/control.patch),
+[card](../firmware/storage/peers.patch) and [CTAP](../firmware/storage/ctap.patch)
+patches modify Apache-2.0 CanoKey Core sources only in the temporary
+Linux build. Retain the dated change markers, upstream notices and
+[Apache license](../LICENSES/CanoKey-Apache-2.0.txt). Original storage
+fixtures and the shared worker changes use MPL-2.0. No new dependency,
+credential material or target provisioning tool is distributed.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)

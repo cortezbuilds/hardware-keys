@@ -22,7 +22,10 @@ roles separate. The [Batch 1 probe](firmware/integration/README.md) links
 the restricted crypto provider and worker for ESP32-S3. The
 [Batch 2 probe](firmware/composite/README.md) connects both USB interfaces
 to real applet handlers in simulation. The ESP32-S3 build leaves USB
-startup disabled. No combined installation path or host profile is enabled.
+startup disabled. The [Batch 3 lab](firmware/storage/README.md) tests
+storage recovery, provisioning and independent resets for all four applets
+on disposable Linux copies. No combined installation path or host profile
+is enabled.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses

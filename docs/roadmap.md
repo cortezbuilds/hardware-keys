@@ -189,8 +189,12 @@ services, restricted command set, worker and two matching offline builds.
 [Batch 2 results](../firmware/composite/README.md) cover independent lab
 identities, simulated CCID and CTAPHID traffic, presence, revocation
 and a reproducible ESP32-S3 link. Keep the three boards separate.
-Storage isolation and provisioning remain open in Batch 3. Physical
-USB, timing, power loss and cross-transport acceptance remain untested.
+[Batch 3 results](../firmware/storage/README.md) cover a versioned store,
+explicit provisioning, interrupted writes and two four-by-four matrices
+for changes and scoped resets. The shared worker revokes authorization
+on interface changes. Storage and administration run only in simulation.
+A device still needs bounded storage, a durable rollback policy and
+separate physical USB, timing, power loss and cross-transport acceptance.
 
 ## Later optional work
 
