@@ -40,6 +40,14 @@ See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 GPL-3.0-only and the original firmware port uses MPL-2.0. See the
 [license scopes and exceptions](LICENSE).
 
+## Experimental cryptography
+
+The [hybrid and post-quantum evaluation](docs/post-quantum.md) covers
+disposable host interoperability and ESP32-S3 compiler measurements.
+The combined board remains on its classical profile. Current stack,
+memory, storage and response limits preclude enabling the measured
+implementations unchanged.
+
 ## Current evidence
 
 The [Linux login lab](desktop_login/README.md) runs XDM in a diskless

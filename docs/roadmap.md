@@ -210,7 +210,11 @@ requires explicit selection and a fresh firmware comparison.
 
 ### [N18 · Evaluate hybrid and post-quantum support](https://github.com/cortezbuilds/hardware-keys/issues/35)
 
-**Very hard** · Identify implemented algorithms and host support. Test interoperability, memory and latency on disposable data. Mark experimental results clearly.
+**Evaluated offline** · [Measurements and decision](post-quantum.md).
+ML-KEM-768 and ML-DSA-65 interoperated with OpenSSL on disposable data.
+Host hybrid TLS, OpenSSH, GnuPG and software FIDO fixtures passed.
+The ESP32-S3 compiler results and current worker limits rule out enabling
+those implementations unchanged. No PQ operation is enabled on hardware.
 
 ### [N19 · Design production hardening and verified updates](https://github.com/cortezbuilds/hardware-keys/issues/36)
 

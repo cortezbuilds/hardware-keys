@@ -218,3 +218,19 @@ Any image redistribution would need its own full inventory and review.
    For the Pico patches, preserve modification dates and notices. Check
    AGPLv3 §§4–6 for Corresponding Source and applicable installation information,
    and §13 for modified software supporting remote network interaction.
+
+## Experimental cryptography
+
+The [#35 evaluation](post-quantum.md) reuses the [Phase C inputs](#phase-c-offline-measurements)
+and [nested crypto revisions](#nested-revisions-outside-the-probe). The host
+runner compiles CanoKey Crypto's ML-KEM-768 and ML-DSA-65 wrappers and
+the ML-DSA stream cache against those pinned native sources. Its two local
+headers adapt only allocation and zeroization to the test process. The
+Xtensa partial links use the Phase C build and also measure the smaller
+parameter sets. Preserve the existing Apache-2.0 and per-file notices,
+including the MIT notice in `rand.h`.
+
+The host experiments use locally installed OpenSSL, OpenSSH, GnuPG,
+python-fido2 and cryptography. No upstream code, binary, generated
+credential or data capture is bundled here. [Project license scopes](../LICENSE)
+apply to the original host fixtures and firmware measurement tooling.
