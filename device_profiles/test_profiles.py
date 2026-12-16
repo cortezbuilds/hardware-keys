@@ -9,12 +9,14 @@ import unittest
 from unittest.mock import Mock, patch
 
 from device_profiles import CANOKEY_CORE, ESP32S3, FIDO, OPENPGP, Profile
+from device_profiles.adapters import canokey
 from key_overview import firmware, provision, readback
 from passkey_lab import target as hid
 from usb_checks import CheckFailed, __main__ as usb
 from usb_checks.test_usb import AID, SERIAL, device
 
 
+COMBINED = Profile(ESP32S3, "canokey-combined")  # Hypothetical test fixture only.
 UNKNOWN = Profile(ESP32S3, "unknown")
 OTHER_BOARD = Profile(replace(ESP32S3, family="other"), OPENPGP.firmware)
 
@@ -39,7 +41,7 @@ assert not CANOKEY_CORE.supports("openpgp")
         self.assertEqual(OPENPGP.board.bridge.sysfs, ("1a86", "55d3"))
         self.assertEqual(OPENPGP.adapter.usb.sysfs, ("2e8a", "10ff"))
         self.assertEqual(FIDO.adapter.usb.sysfs, ("2e8a", "10fe"))
-        for profile in (CANOKEY_CORE, UNKNOWN, OTHER_BOARD):
+        for profile in (CANOKEY_CORE, COMBINED, UNKNOWN, OTHER_BOARD):
             self.assertIsNone(profile.adapter)
             self.assertFalse(profile.supports("openpgp"))
             self.assertFalse(profile.supports("fido2"))
@@ -54,7 +56,7 @@ assert not CANOKEY_CORE.supports("openpgp")
         inspect = self.enterContext(patch.object(provision, "inspect_target"))
         prompt = self.enterContext(patch.object(provision, "_ask_pin"))
         bridge = self.enterContext(patch.object(readback, "bridge"))
-        for profile in (FIDO, CANOKEY_CORE, UNKNOWN, OTHER_BOARD):
+        for profile in (FIDO, CANOKEY_CORE, COMBINED, UNKNOWN, OTHER_BOARD):
             with self.assertRaisesRegex(CheckFailed, "unsupported_profile"):
                 with usb.target("1-2.3", profile=profile):
                     self.fail("unexpected USB access")
@@ -66,9 +68,16 @@ assert not CANOKEY_CORE.supports("openpgp")
         for operation in (find, inspect, prompt, bridge):
             operation.assert_not_called()
 
+    def test_combined_profile_cannot_select_an_oath_target(self):
+        self.assertFalse(COMBINED.supports("oath-fixtures"))
+        with patch.object(canokey, "_inventory") as scan:
+            with self.assertRaisesRegex(canokey.TargetError, "unsupported-profile"):
+                canokey.Binding.capture("1-2.3", "1-2.4", profile=COMBINED)
+            scan.assert_not_called()
+
     def test_only_fido_profile_can_inspect_hid(self):
         with patch.object(hid, "_snapshot") as snapshot:
-            for profile in (OPENPGP, CANOKEY_CORE, UNKNOWN, OTHER_BOARD):
+            for profile in (OPENPGP, CANOKEY_CORE, COMBINED, UNKNOWN, OTHER_BOARD):
                 with self.assertRaisesRegex(hid.TargetError, "unsupported-profile"):
                     hid.Target.select("1-2.3", "/dev/hidraw7", profile=profile)
             snapshot.assert_not_called()

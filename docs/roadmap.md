@@ -161,6 +161,11 @@ requires a separate decision. N15 remains an independent VM exercise.
 
 **Phase C · Very hard** · In the same PR as N16, extend the integration matrix with the N14 OATH checks. Check applet separation, reset boundaries and concurrent USB behavior. Record resource changes.
 
+**Phase C result** · [Keep three separate devices](combined.md). The
+offline assessment measured resource costs and tested USB contention
+and applet boundaries. Platform services, stack margins and persistent
+state still block a combined device. No hardware parity claim.
+
 ## Later optional work
 
 ### [N18 · Evaluate hybrid and post-quantum support](https://github.com/cortezbuilds/hardware-keys/issues/35)

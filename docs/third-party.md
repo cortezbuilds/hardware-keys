@@ -60,6 +60,33 @@ and [device results](oath.md).
   libccid metadata. The host supplies pcsc-lite, libccid, pyscard and
   bubblewrap. No driver, generated mapping or firmware image is bundled.
 
+## Phase C offline measurements
+
+[Input staging](../firmware/combined/inputs.py) reuses the Phase A pins and
+Phase B OATH patch. It selects Core applets and CCID and CTAPHID protocol
+sources (Apache-2.0), littlefs (BSD-3-Clause) and the TinyCBOR parser and
+encoder (MIT). The session tests supply local controller bindings. The USB
+simulation uses Phase B's TinyUSB packages. The ST USB core, upstream USB
+device bindings and Pico sources stay outside the measurement build.
+
+CanoKey Crypto's Apache-2.0 tree includes MIT notices in `src/hmac.c`,
+`src/rand.c` and `src/sm3.c` and an XKCP CC0-1.0 waiver in
+[`src/keccak_p1600.c`](https://github.com/canokeys/canokey-crypto/blob/265d668d59105586a7c683f4412a4d262a7812be/src/keccak_p1600.c).
+Its [Ed25519 patch](https://github.com/canokeys/canokey-crypto/blob/265d668d59105586a7c683f4412a4d262a7812be/tf-psa-crypto-ed25519.patch)
+changes TF-PSA-Crypto's `ecp.h`, `ecp.c` and `ecp_curves.c`. Preserve the
+notices and identify modified files. The [four nested pins](#nested-revisions-outside-the-probe)
+each have a root `LICENSE` with an Apache-2.0 option for the implementation.
+The native libraries' test exceptions and mlkem-native's CC-BY-4.0 README
+files have separate terms.
+
+The offline build tools include Jinja2 3.1.6 and MarkupSafe 3.0.2
+(BSD-3-Clause), attrs 25.3.0, jsonschema 4.23.0, jsonschema-specifications
+2025.4.1, referencing 0.36.2 and rpds-py 0.25.1 (MIT), and
+typing-extensions 4.13.2 (PSF-2.0). Their wheels carry `LICENSE.txt`,
+`LICENSE` or `COPYING` under `.dist-info`. Phase C distributes the
+measurement scripts and results without upstream source trees, wheels or
+compiled binaries.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)
