@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+--- a/components/tinyusb/src/class/hid/hid_device.c
++++ b/components/tinyusb/src/class/hid/hid_device.c
+@@ -219,0 +220,2 @@
++  // Composite lab, 2026-12-16. Drop all staging buffers with the connection.
++  tu_memclr(_hidd_epbuf, sizeof(_hidd_epbuf));
+@@ -326,19 +328,2 @@
+-        if (stage == CONTROL_STAGE_SETUP) {
+-          TU_VERIFY(request->wLength <= CFG_TUD_HID_EP_BUFSIZE);
+-          tud_control_xfer(rhport, request, p_epbuf->ctrl, request->wLength);
+-        } else if (stage == CONTROL_STAGE_ACK) {
+-          uint8_t const report_type = tu_u16_high(request->wValue);
+-          uint8_t const report_id = tu_u16_low(request->wValue);
+-
+-          uint8_t const* report_buf = p_epbuf->ctrl;
+-          uint16_t report_len = tu_min16(request->wLength, CFG_TUD_HID_EP_BUFSIZE);
+-
+-          // If host request a specific Report ID, extract report ID in buffer before invoking callback
+-          if ((report_id != HID_REPORT_TYPE_INVALID) && (report_len > 1) && (report_id == report_buf[0])) {
+-            report_buf++;
+-            report_len--;
+-          }
+-
+-          tud_hid_set_report_cb(hid_itf, report_id, (hid_report_type_t) report_type, report_buf, report_len);
+-        }
+-        break;
++        // CTAPHID accepts only a complete interrupt transfer, never EP0.
++        return false;

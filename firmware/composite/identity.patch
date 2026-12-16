@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/scripts/gen_ctap_get_info.py
++++ b/scripts/gen_ctap_get_info.py
+@@ -135,2 +135,2 @@
+-    segments["cbor_gi_versions"] = (encode_array_header(3) +
+-                                    encode_text("FIDO_2_0") + encode_text("FIDO_2_1") + encode_text("FIDO_2_3"))
++    segments["cbor_gi_versions"] = (encode_array_header(2) +
++                                    encode_text("FIDO_2_0") + encode_text("FIDO_2_1"))
+--- a/src/apdu.c
++++ b/src/apdu.c
+@@ -66 +66,2 @@
+-  if (applet == APPLET_FIDO) return ctap_apdu_matches_aid(candidate, len, transport);
++  UNUSED(transport);
++  if (applet == APPLET_FIDO) return 0; // FIDO is HID-only in the composite lab.
+--- a/applets/openpgp/openpgp.c
++++ b/applets/openpgp/openpgp.c
+@@ -63 +63 @@
+-                              0xf1, 0xd0,                         // manufacturer
++                              0x00, 0x00,                         // reserved test manufacturer
+@@ -483 +482,0 @@
+-    device_config_fill_serial(RDATA + 10);
+@@ -539 +537,0 @@
+-    device_config_fill_serial(RDATA + off + 10);
+--- a/applets/piv/piv.c
++++ b/applets/piv/piv.c
+@@ -2900,8 +2899,0 @@
+-static int piv_get_serial(const CAPDU *capdu, RAPDU *rapdu) {
+-  if (P1 != 0x00 || P2 != 0x00) EXCEPT(SW_WRONG_P1P2);
+-  if (LC != 0) EXCEPT(SW_WRONG_LENGTH);
+-  device_config_fill_serial(RDATA);
+-  LL = 4;
+-  return 0;
+-}
+-
+@@ -2990,3 +2981,0 @@
+-  case PIV_INS_GET_SERIAL:
+-    ret = piv_get_serial(capdu, rapdu);
+-    break;
+--- a/applets/ctap/ctap.c
++++ b/applets/ctap/ctap.c
+@@ -1567 +1566,0 @@
+-  size_t cert_prefix_len;
+@@ -1569 +1567,0 @@
+-  int cert_len;
+@@ -1637,9 +1635,14 @@
+-  }
+-  sha256_update(sha256, response_stream_state.storage.build.client_data_hash, CLIENT_DATA_HASH_SIZE);
+-  sha256_final(sha256, data_buf);
+-  sig_len = sign_with_device_key(data_buf, PRIVATE_KEY_LENGTH[SECP256R1], data_buf);
+-  if (!sig_len) return CTAP2_ERR_UNHANDLED_REQUEST;
+-
+-  uint8_t *suffix = p;
+-  uint8_t *q = suffix;
+-  if (cbor_put_int(&q, MC_RESP_ATT_STMT) < 0 || cbor_put_uint(&q, 3, 0xA0) < 0 || cbor_put_text(&q, "alg") < 0 ||
++    // Packed self-attestation. Bind the exact encoded authData and client
++    // hash to this credential only. No issuer, device key or certificate.
++    uint8_t digest[SHA256_DIGEST_LENGTH];
++    sha256_update(sha256, response_stream_state.storage.build.client_data_hash, CLIENT_DATA_HASH_SIZE);
++    sha256_final(sha256, digest);
++    ecc_key_t key = {0};
++    sig_len = verify_key_handle(&cid, &key) == 0 ? ecdsa_p256_sign_der(&key, digest, data_buf) : 0;
++    memzero(&key, sizeof(key));
++    memzero(digest, sizeof(digest));
++    if (!sig_len) return CTAP2_ERR_UNHANDLED_REQUEST;
++  }
++
++  uint8_t *q = p;
++  if (cbor_put_int(&q, MC_RESP_ATT_STMT) < 0 || cbor_put_uint(&q, 2, 0xA0) < 0 || cbor_put_text(&q, "alg") < 0 ||
+@@ -1650,12 +1652,0 @@
+-  if (cbor_put_text(&q, "x5c") < 0 || cbor_put_uint(&q, 1, 0x80) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-  cert_len = get_file_size(CTAP_CERT_FILE);
+-  if (cert_len < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-  if (cbor_put_bytes_header(&q, (size_t)cert_len) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-  cert_prefix_len = (size_t)(q - suffix);
+-
+-  if (!stream_make_credential_response) {
+-    if (get_cert(q) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+-    q += cert_len;
+-  }
+-
+-  uint8_t *tail = q;
+@@ -1673,11 +1664,3 @@
+-    const size_t prefix_len = (size_t)(p - prefix);
+-    const size_t tail_len = (size_t)(q - tail);
+-    if ((prefix_len > sizeof(applet_session_scratch.buffer) ||
+-                   cert_prefix_len > sizeof(applet_session_scratch.buffer) - prefix_len ||
+-                   tail_len > sizeof(applet_session_scratch.buffer) - prefix_len - cert_prefix_len))
+-      return CTAP2_ERR_LIMIT_EXCEEDED;
+-    if (ctap_response_stream_add_mem(prefix, prefix_len) < 0 ||
+-        ctap_response_stream_add_mem(suffix, cert_prefix_len) < 0 ||
+-        ctap_response_stream_add_file(CTAP_CERT_FILE, 0, (size_t)cert_len) < 0 ||
+-        ctap_response_stream_add_mem(tail, tail_len) < 0)
+-      return CTAP2_ERR_UNHANDLED_REQUEST;
++    const size_t total = (size_t)(q - prefix);
++    if (total > sizeof(applet_session_scratch.buffer)) return CTAP2_ERR_LIMIT_EXCEEDED;
++    if (ctap_response_stream_add_mem(prefix, total) < 0) return CTAP2_ERR_UNHANDLED_REQUEST;
+@@ -1685,4 +1667,0 @@
+-    {
+-      DBG_MSG("makeCredential stream prefix=%zu cert=%d suffix=%zu total=%zu\n", prefix_len, cert_len, tail_len,
+-              response_stream_state.total_len);
+-    }

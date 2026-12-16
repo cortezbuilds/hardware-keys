@@ -152,6 +152,21 @@ class Targets(unittest.TestCase):
             with self.assertRaises(TargetError):
                 first.check()
 
+    def test_composite_test_id_cannot_replace_the_oath_board(self):
+        prior = Binding.capture(PORT, UART)
+        # Shared private-test ID only. Never use on a distributed device.
+        self.fields(PORT, idVendor="1209", idProduct="0001", product="Composite Lab")
+        with patch.object(canokey, "_node") as node:
+            for count in (1, 2):
+                if count == 2:
+                    self.add("2-1.6", "1209", "0001")
+                with self.subTest(count=count):
+                    with self.assertRaises(TargetError):
+                        prior.check()
+                    with self.assertRaises(TargetError):
+                        Binding.capture(PORT, UART)
+                    node.assert_not_called()
+
     def test_wrong_device_strings_and_untrusted_serial(self):
         first = Binding.capture(PORT, UART)
         for key, value in (("manufacturer", "Cortez Builds "), ("product", "OATH Lab\n"),

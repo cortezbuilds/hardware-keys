@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MPL-2.0
+--- a/idf/main/CMakeLists.txt
++++ b/idf/main/CMakeLists.txt
+@@ -1,0 +2,1 @@
++set(usb /work/components/tinyusb/src)
+@@ -4,1 +5,5 @@
+-    PRIV_REQUIRES bootloader_support esp_timer esp_hw_support freertos hal soc heap
++         "/work/mux.c" "/work/presence.c" "/work/usb.c"
++         "${usb}/tusb.c" "${usb}/common/tusb_fifo.c" "${usb}/device/usbd.c"
++         "${usb}/class/hid/hid_device.c" "${usb}/portable/synopsys/dwc2/dcd_dwc2.c"
++         "${usb}/portable/synopsys/dwc2/dwc2_common.c"
++    PRIV_REQUIRES esp_driver_gpio bootloader_support esp_timer esp_hw_support freertos hal soc heap
+@@ -7,1 +12,1 @@
+-    /work/platform /work/worker /work/include /work/littlefs /work/interfaces/USB/class/ctaphid
++    /work /work/tinycbor/src ${usb} /work/platform /work/worker /work/include /work/littlefs /work/interfaces/USB/class/ctaphid
+@@ -12,0 +18,3 @@
++    ENABLE_IFACE_CCID=0 ENABLE_IFACE_CTAPHID=0 ENABLE_IFACE_KBDHID=0 ENABLE_IFACE_WEBUSB=0
++    ENABLE_NFC=0 ENABLE_PASS=0 ENABLE_APPLET_NDEF=0 CTAP_RESTRICT_ALGORITHMS=1
++    CBOR_STATIC_DEFINE CBOR_NO_FLOATING_POINT CBOR_PARSER_MAX_RECURSIONS=4
+@@ -22,1 +30,1 @@
+-foreach(root applets_install applets_poweroff fs_mount device_init init_apdu_buffer
++foreach(root composite_init composite_poll applets_install applets_poweroff fs_mount device_init init_apdu_buffer
+--- a/idf/main/main.c
++++ b/idf/main/main.c
+@@ -2,1 +2,1 @@
+-// Link and resource probe only. No transport producer and no storage.
++// Link and resource probe only. No activation, provisioner or storage.
+@@ -4,0 +5,3 @@
++#include "usb.h"
++#include "presence.h"
++#include "driver/gpio.h"
+@@ -15,1 +18,2 @@
+-uint8_t device_usb_ready(void) { return 0; }
++uint8_t device_usb_ready(void) { return composite_online(); }
++bool link_pressed(void) { return gpio_get_level(GPIO_NUM_0) == 0; }
+@@ -20,4 +24,2 @@
+-bool core_dispatch(uint32_t token, const uint8_t *input, size_t n, uint8_t *output, size_t *written);
+-
+-static bool execute(uint32_t token, const uint8_t *input, size_t n, uint8_t *output, size_t *written) {
+-    return platform_ready() && core_dispatch(token, input, n, output, written) && platform_ready();
++static bool execute(uint32_t token, const uint8_t *input, size_t n, uint8_t *output, size_t *written) {
++    return platform_ready() && presence_dispatch(token, input, n, output, written) && platform_ready();
+--- a/native.c
++++ b/native.c
+@@ -30,2 +29,0 @@
+-#include "usbd_ccid.h"
+-#include "usbd_ctaphid.h"
+@@ -37,1 +35,1 @@
+-void check_selection(void);
++void check_transport(void);
+@@ -87,1 +85,1 @@
+-#include "combined_io.h"
++
+@@ -90,1 +87,0 @@
+-    start_dispatch();
+@@ -101,1 +97,0 @@
+-    end_dispatch();
+@@ -127,0 +124,1 @@
++    start_dispatch();
+@@ -130,2 +127,1 @@
+-        check_selection();
+-        check_combined_io();
++        check_transport();
+@@ -135,0 +132,1 @@
++    end_dispatch();

@@ -35,7 +35,33 @@ def check_link_inputs(link):
                           r"test_policy|test_worker|native|tests)\.c\.o(?:bj)?\b", link), "unreviewed map input")
 
 
-def symbols(text, link):
+def composite_symbols(exported, code, link):
+    denied = ("tud_cdc_", "tud_vendor_n_", "tud_msc_", "tud_midi_", "tuh_", "CCID_", "CTAPHID_",
+              "ctap_install_private_key", "ctap_install_cert", "piv_get_serial", "ctap_apdu_matches_aid",
+              "get_cert", "sign_with_device_key", "check_identity", "lab_cbor", "check_transport")
+    require(not any(name.startswith(denied) for name in code), "unreviewed composite implementation")
+    require(not re.search(r"(?:test_transport|test_identity|test_presence|test_mux|ctaphid|ccid)\.c\.o",
+                          link), "transport fixture or legacy driver")
+    origin = dict(re.findall(r"^(\w+)\s+(\S+\.a\(\S+\))$", link, re.M))
+    for unit, names in {
+            "usb": "composite_init composite_online composite_poll link_send tud_event_hook_cb "
+                   "tud_descriptor_device_cb tud_descriptor_configuration_cb tud_descriptor_string_cb "
+                   "tud_hid_set_report_cb tud_hid_report_complete_cb tud_hid_report_failed_cb "
+                   "tud_hid_descriptor_report_cb tud_mount_cb tud_suspend_cb tud_resume_cb "
+                   "usbd_app_driver_get_cb",
+            "mux": "mux_rx mux_poll mux_abort mux_sent mux_reset mux_mount",
+            "presence": "wait_for_user_presence presence_waiting presence_dispatch",
+            "main": "link_pressed",
+            "hid_device": "tud_hid_n_report",
+            "usbd": "tud_rhport_init tud_task_ext",
+            "dcd_dwc2": "dcd_init dcd_edpt_xfer dcd_disconnect dcd_connect",
+    }.items():
+        for name in names.split():
+            require(name in exported and origin.get(name) == f"esp-idf/main/libmain.a({unit}.c.obj)",
+                    "missing or wrong composite binding for " + name)
+
+
+def symbols(text, link, *, composite=False):
     entries = [line.split() for line in text.splitlines() if line.strip()]
     # These three unreferenced -u roots come from IDF 5.5's generated link command.
     roots = {"__cxx_fatal_exception", "start_app", "start_app_other_cores"}
@@ -54,9 +80,13 @@ def symbols(text, link):
     require(required <= exported, "missing strong target functions " + str(sorted(required - exported)))
     forbidden = re.compile(r"^(?:getrandom$|rand$|srand$|random$|random_uniform|mbedtls_(?:entropy|"
                            r"platform_get_entropy|ctr_drbg|hmac_drbg|rsa|psa_rsa|psa_its)|"
-                           r"rsa_|sm[23]_|piv_attest|ctap_reset_data|tud_|tinyusb_|esp_wifi_|"
+                           r"rsa_|sm[23]_|piv_attest|ctap_reset_data|tinyusb_|esp_wifi_|"
                            r"main$|check_selection|start_provider|scheduler_suite)|"
                            r"ml_?(?:kem|dsa)|ed25519|x25519|secp(?:384|521)|secp256k1", re.I)
+    if composite:
+        composite_symbols(exported, code, link)
+    else:
+        require(not any(name.startswith("tud_") for name in code), "USB enabled in platform probe")
     require(not any(forbidden.search(name) for name in code), "unexpected implementation")
     check_link_inputs(link)
     origin = dict(re.findall(r"^(\w+)\s+(\S+\.a\(\S+\))$", link, re.M))
@@ -91,7 +121,7 @@ def check_limits(app, boot, data, bss, iram, largest, piv):
     require(0 < largest <= 4096 and 0 < piv <= 8192, "stack review required")
 
 
-def stack(root, code):
+def stack(root, code, *, composite=False):
     frames, calls = {}, set()
     for folder in ("objects", "crypto", "idf/build/esp-idf/main"):
         for path in (root / folder).rglob("*.ci"):
@@ -113,6 +143,12 @@ def stack(root, code):
               mbedtls_mpi_mod_mpi mbedtls_mpi_div_mpi mbedtls_mpi_sub_mpi add_sub_mpi
               mbedtls_mpi_add_abs mbedtls_mpi_copy mbedtls_mpi_grow mbedtls_zeroize_and_free
               mbedtls_platform_zeroize""".split()
+    if composite:
+        path.insert(path.index("core_dispatch"), "presence_dispatch")
+        startup = {b for a, b in calls if a == "app_main"}
+        require(startup == {"platform_init", "abort", "mbedtls_memory_buffer_alloc_init",
+                            "psa_crypto_init", "platform_ready", "worker_start"},
+                "unreviewed startup path")
     require(("worker_main", "__indirect_call") in calls, "worker callback missing")
     for a, b in zip(path[1:], path[2:]):
         require((a, b) in calls, "missing call from " + a + " to " + b)
@@ -122,7 +158,7 @@ def stack(root, code):
             "piv_9c_frames": {f: frames[f] for f in path}}
 
 
-def plans(root):
+def plans(root, *, composite=False):
     result = {}
     for folder in ("idf/build", "idf/build/bootloader", "crypto"):
         db = root / folder / "compile_commands.json"
@@ -134,17 +170,22 @@ def plans(root):
                 require(not re.search(r"/canokey-crypto/src/(rand|ml-.*|des|sm2_ke|rsa)\.c$",
                                       unit["file"]), "unsupported crypto source")
         result[folder] = [len(entries), digest(db)]
-    for name in ("objects", "comparison"):
+    for name in (("objects", "host", "instrumented") if composite else ("objects", "comparison")):
         path = root / name / "plan"
         lines = path.read_text().splitlines()
         require(all(("-DCTAP_RESTRICT_ALGORITHMS=1" in line and "-DUSE_MBEDCRYPTO" in line and
                      "-fstack-usage" in line and "piv-attestation.c" not in line) for line in lines),
                 "Core flags changed")
+        if composite:
+            require(len(lines) == 24 and all(
+                "-Wall -Werror " in line and "-DENABLE_IFACE_CCID=0" in line
+                and "-DENABLE_IFACE_CTAPHID=0" in line and "/class/ccid/ccid.c" not in line
+                and "/class/ctaphid/ctaphid.c" not in line for line in lines), "Core USB flags")
         result[name] = [len(lines), digest(path)]
     return result
 
 
-def audit(root, inputs):
+def audit(root, inputs, *, composite=False):
     build = root / "idf/build"
     for folder in (build, build / "bootloader"):
         check_config(json.loads((folder / "config/sdkconfig.json").read_text()))
@@ -158,8 +199,8 @@ def audit(root, inputs):
     for item in ("start_app", "start_app_other_cores", "__cxx_fatal_exception"):
         require("-u " + item in (build / "build.ninja").read_text(), "unconfirmed IDF root")
     link = build / "ck_platform.map"
-    code = symbols((build / "symbols").read_text(), link.read_text())
-    frames = stack(root, code)
+    code = symbols((build / "symbols").read_text(), link.read_text(), composite=composite)
+    frames = stack(root, code, composite=composite)
     files = {}
     for name in ("ck_platform.bin", "ck_platform.elf", "partition_table/partition-table.bin",
                  "bootloader/bootloader.bin", "ck_platform.map"):
@@ -178,6 +219,10 @@ def audit(root, inputs):
     app, boot = files["ck_platform.bin"]["bytes"], files["bootloader/bootloader.bin"]["bytes"]
     check_limits(app, boot, ram["dram_data"], ram["dram_bss"], ram["iram"],
                  frames["largest"], frames["piv_9c_prefix"])
+    if composite:
+        return {"inputs": inputs, "plans": plans(root, composite=True), "files": files,
+                "static_ram": ram, "stack": frames, "app_free": 1048576 - app,
+                "bootloader_free": 32768 - boot}
     values = (root / "partial.size").read_text().splitlines()[1].split()
     partial = dict(zip(("text", "data", "bss"), map(int, values[:3]), strict=True))
     baseline = json.loads((Path(__file__).resolve().parents[1] / "combined/expected.json").read_text())

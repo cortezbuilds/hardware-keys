@@ -29,9 +29,11 @@ a denial. This checks presence results and transport cancellation without
 claiming authentication, PIN isolation, persistence, real scheduling or USB
 interoperability. No credential, board or firmware image is involved.
 
-The native checks use `-O1 -Wall -Werror`. A separate GCC 16.2.1 diagnostic
-at `-O2` remains to be reviewed before adopting the upstream class engine.
-The host checks cannot resolve it.
+The native checks use `-O2 -Wall -Werror`. The [fixture patch](response.patch)
+gives the short bulk reply a complete response object and removes the cast
+that triggered GCC 16.2.1's bounds diagnostic. It changes only this
+temporary build. The [composite probe](../../composite/README.md) uses its
+own CCID driver.
 
 The [separate applet test](check_selection.c) runs under
 [measure.py](../measure.py) with real applet handlers and no USB traffic.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Offline negative controls for Batch 1. No SDK, Git checkout or USB access."""
+"""Offline negative controls for integration builds. No SDK, Git checkout or USB access."""
 import importlib.util
 import json
 from pathlib import Path
@@ -60,6 +60,24 @@ class Integration(unittest.TestCase):
                      "test_dispatch.c.o", "/work/comparison/device.c.o"):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "map input"):
                 audit.check_link_inputs(path)
+
+    def test_composite_excludes_provisioning_and_other_classes(self):
+        for name in ("sign_with_device_key", "get_cert", "ctap_install_private_key",
+                     "piv_get_serial", "tud_cdc_read", "CTAPHID_Init", "tuh_init"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "implementation"):
+                audit.composite_symbols(set(), {name}, "")
+
+    def test_composite_excludes_host_fixtures_and_legacy_drivers(self):
+        for unit in ("test_transport", "test_identity", "test_mux", "test_presence", "ccid", "ctaphid"):
+            with self.subTest(unit=unit), self.assertRaisesRegex(ValueError, "transport fixture"):
+                audit.composite_symbols(set(), set(), f"libmain.a({unit}.c.obj)")
+
+    def test_composite_binding_needs_strong_function_and_correct_object(self):
+        line = "composite_init esp-idf/main/libmain.a(usb.c.obj)"
+        with self.assertRaisesRegex(ValueError, "binding for composite_init"):
+            audit.composite_symbols(set(), {"composite_init"}, line)
+        with self.assertRaisesRegex(ValueError, "binding for composite_init"):
+            audit.composite_symbols({"composite_init"}, {"composite_init"}, line.replace("usb.", "fake."))
 
     def test_compiler_input_guards(self):
         with tempfile.TemporaryDirectory() as work:

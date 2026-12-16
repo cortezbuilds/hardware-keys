@@ -95,6 +95,20 @@ assert not CANOKEY_CORE.supports("openpgp")
         candidate.get_active_configuration.assert_not_called()
         fake.util.dispose_resources.assert_called_once_with(candidate)
 
+    def test_shared_composite_test_id_never_reaches_openpgp(self):
+        fake = Mock()
+        self.enterContext(patch.dict(sys.modules, {"usb": fake, "usb.util": fake.util,
+                                                  "usb.core": fake.core}))
+        candidate = device()
+        # Shared in-house test ID only. No distributed device may use this pair.
+        candidate.idVendor, candidate.idProduct = 0x1209, 0x0001
+        for found, reason in (([candidate], "invalid_usb_identity"),
+                              ([candidate, device()], "multiple_targets")):
+            fake.core.find.return_value = found
+            with self.assertRaisesRegex(CheckFailed, reason), usb.target("1-2.3"):
+                self.fail("unexpected card access")
+        candidate.get_active_configuration.assert_not_called()
+
     def test_identity_validation_preserves_reference_formats(self):
         self.assertEqual(OPENPGP.adapter.aid(SERIAL), bytes.fromhex(AID.decode()))
         self.assertTrue(FIDO.adapter.valid_serial(SERIAL.lower()))

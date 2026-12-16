@@ -30,8 +30,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="ck-session-") as tmp:
         work = Path(tmp) / "core"
         inputs.stage(args.core.resolve(strict=True), work)
+        subprocess.run(["git", "apply", "--unidiff-zero", "--whitespace=error",
+                        HERE / "response.patch"], cwd=work, check=True)
         cc = [
-            "cc", "-std=c11", "-O1", "-Wall", "-Werror",
+            "cc", "-std=c11", "-O2", "-Wall", "-Werror",
             "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
             "-DENABLE_IFACE_CCID=1", "-DENABLE_IFACE_CTAPHID=1",
             "-DENABLE_IFACE_WEBUSB=0", "-DENABLE_IFACE_KBDHID=0",
