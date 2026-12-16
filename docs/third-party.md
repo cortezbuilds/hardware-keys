@@ -107,6 +107,27 @@ markers. Original port and test code remains MPL-2.0. Keep the
 notices above. This change distributes patches, port code and measurements.
 Upstream trees, wheels, firmware and test executables stay local.
 
+## Integration Batch 2
+
+The [composite probe](../firmware/composite/README.md) adds the two pinned
+[Phase B registry inputs](#phase-b-oath-lab) to the Batch 1 tree. It builds
+TinyUSB directly. The Espressif wrapper is staged only. The
+[HID patch](../firmware/composite/hid.patch) changes reset buffering and
+disables control output reports. Retain the [TinyUSB MIT license](../LICENSES/TinyUSB-MIT.txt)
+and the source file's notice, Copyright (c) 2019 Ha Thach (tinyusb.org).
+
+The [identity](../firmware/composite/identity.patch),
+[presence](../firmware/composite/presence.patch) and
+[diagnostic](../firmware/composite/diagnostics.patch) patches modify
+Apache-2.0 Core sources in the temporary build. The separate
+[response patch](../firmware/combined/session/response.patch) changes
+the Apache-2.0 Core CCID implementation only in the Linux session test.
+Preserve the upstream notices and the dated change markers. The
+[binding](../firmware/composite/binding.patch), original port and firmware
+tests use MPL-2.0. Host adapter tests use GPL-3.0-only. The shared USB
+test pair is restricted to [private tests](https://pid.codes/1209/0001/).
+Never manufacture, sell or distribute a device using this pair.
+
 ## Separate Pico reference builds
 
 The [button](../presence/openpgp-window.patch) and [PIV](../piv_lab/opensc-identity.patch)

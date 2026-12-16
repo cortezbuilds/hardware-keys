@@ -186,8 +186,11 @@ not authorize hardware changes.
 
 [Batch 1 results](../firmware/integration/README.md) cover the platform
 services, restricted command set, worker and two matching offline builds.
-The three-board decision remains in effect. Physical measurements and
-cross-transport acceptance are pending.
+[Batch 2 results](../firmware/composite/README.md) cover independent lab
+identities, simulated CCID and CTAPHID traffic, presence, revocation
+and a reproducible ESP32-S3 link. Keep the three boards separate.
+Storage isolation and provisioning remain open in Batch 3. Physical
+USB, timing, power loss and cross-transport acceptance remain untested.
 
 ## Later optional work
 

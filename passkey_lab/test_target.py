@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Private synthetic sysfs trees only. No host HID, USB or device reads."""
 
 from dataclasses import FrozenInstanceError
@@ -79,6 +80,19 @@ class TargetTests(unittest.TestCase):
     def test_never_select_when_yubico_device_present(self):
         self.usb("1-5.1", "1050", "0402")
         self.reject()
+
+    def test_composite_test_id_alone_and_beside_reference_key(self):
+        # Shared private-test ID only. Never use on a distributed device.
+        (self.device / "idVendor").write_text("1209\n")
+        (self.device / "idProduct").write_text("0001\n")
+        self.reject()
+        self.node.assert_not_called()
+        (self.device / "idVendor").write_text("2e8a\n")
+        (self.device / "idProduct").write_text("10fe\n")
+        other = self.usb("1-5.4", "1209", "0001")
+        self.hid("hidraw9", other, REPORT)
+        self.reject()
+        self.reject("1-5.4", "/dev/hidraw9")
 
     def test_second_fido_page_even_with_other_vendor_or_usage_encoding(self):
         other = self.usb("1-5.4", "aa11", "1010")

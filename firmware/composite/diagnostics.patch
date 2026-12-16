@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/applets/ctap/ctap-parser.c
++++ b/applets/ctap/ctap-parser.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds composite profile, 2026-12-16.
+@@ -665,0 +667 @@
++#if 0 // Composite excludes hmac-secret parsing
+@@ -756,0 +759 @@
++#endif
+--- a/applets/ctap/ctap.c
++++ b/applets/ctap/ctap.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds composite profile, 2026-12-16.
+@@ -545,0 +547 @@
++#if 0 // Composite excludes long touch reset
+@@ -550,0 +553 @@
++#endif
+@@ -566,0 +570 @@
++#if 0 // Composite excludes minimum PIN RP updates
+@@ -576,0 +581 @@
++#endif
+@@ -741,0 +747 @@
++#if 0 // Composite excludes optional inline algorithm encoding
+@@ -747,0 +754 @@
++#endif
+@@ -904,0 +912 @@
++#if 0 // Composite excludes streaming file responses
+@@ -908,0 +917 @@
++#endif
+@@ -2208 +2216,0 @@
+-  uint8_t *stream_resp_start = encoder->data.ptr;
+@@ -2885 +2892,0 @@
+-    uint8_t *stream_resp_start = encoder->data.ptr;
+@@ -3061,0 +3069 @@
++#if 0 // Composite excludes CTAP configuration changes
+@@ -3175,0 +3184 @@
++#endif
+@@ -3182,0 +3192 @@
++#if 0 // Composite excludes CTAP reset and large blobs
+@@ -3411,0 +3422 @@
++#endif
+--- a/applets/oath/oath.c
++++ b/applets/oath/oath.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds composite profile, 2026-12-16.
+@@ -208,0 +210 @@
++#if 0 // Composite excludes OATH rename
+@@ -250,0 +253 @@
++#endif
+@@ -450,0 +454 @@
++#if 0 // Composite excludes default accounts
+@@ -479,0 +484 @@
++#endif
+@@ -647,0 +653 @@
++#if 0 // Composite excludes the legacy OATH shortcut
+@@ -672,0 +679 @@
++#endif
+--- a/applets/openpgp/openpgp.c
++++ b/applets/openpgp/openpgp.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds composite profile, 2026-12-16.
+@@ -743,0 +745 @@
++#if 0 // Composite excludes OpenPGP retry resets
+@@ -794,0 +797 @@
++#endif
+@@ -1647,0 +1651 @@
++#if 0 // Composite excludes OpenPGP termination and activation
+@@ -1659,0 +1664 @@
++#endif
+--- a/applets/piv/piv.c
++++ b/applets/piv/piv.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds composite profile, 2026-12-16.
+@@ -1595,0 +1597 @@
++#if 0 // Composite excludes PIV retry resets
+@@ -1631,0 +1634 @@
++#endif
+@@ -2905,0 +2909 @@
++#if 0 // Composite excludes PIV optional algorithms
+@@ -2927,0 +2932 @@
++#endif

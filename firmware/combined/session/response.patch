@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/interfaces/USB/class/ccid/ccid.c
++++ b/interfaces/USB/class/ccid/ccid.c
+@@ -26 +26,2 @@
+-  ccid_bulkin_short_t short_resp;
++  // Modified 2026-12-16 for the Cortez Builds Linux session fixture.
++  ccid_bulkin_data_t short_resp;
+@@ -389 +390 @@
+-  ccid_bulkin_data_t *pBulkin = (ccid_bulkin_data_t *)&bulkin_short;
++  ccid_bulkin_data_t *pBulkin = &bulkin_short;

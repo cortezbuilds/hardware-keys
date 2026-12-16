@@ -19,9 +19,10 @@ fixture-only command-line target. The desktop still uses the reference profiles.
 
 The [combined firmware assessment](docs/combined.md) keeps these three
 roles separate. The [Batch 1 probe](firmware/integration/README.md) links
-the restricted crypto provider and worker for ESP32-S3. Applet and transport
-tests ran in simulation. The combined target has no installation path or
-enabled host operations.
+the restricted crypto provider and worker for ESP32-S3. The
+[Batch 2 probe](firmware/composite/README.md) connects both USB interfaces
+to real applet handlers in simulation. The ESP32-S3 build leaves USB
+startup disabled. No combined installation path or host profile is enabled.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses
