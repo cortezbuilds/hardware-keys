@@ -171,6 +171,12 @@ attempts. An unsuccessful reset must block access. The USB task must
 discard old transfers and await this barrier, even if reconnection was
 immediate. No hardware button or timing result is claimed here.
 
+Since [Batch 3](../storage/README.md), the first worker operation on a
+different interface performs the same cleanup before dispatch. A CCID
+client must select and authenticate again after a CTAPHID operation.
+A failed rotation blocks both interfaces until an explicit reset succeeds.
+Busy replies and transport-only messages do not dispatch an applet.
+
 ## Transport evidence
 
 [test_transport.c](test_transport.c) drives the TinyUSB device stack
@@ -212,7 +218,7 @@ full-sized CCID response object. Both test paths compile Core with
 
 | Compiled measurement | Bytes |
 | --- | ---: |
-| App / free in 1 MiB | 294,720 / 753,856 |
+| App / free in 1 MiB | 294,752 / 753,824 |
 | Bootloader / free before partition table | 21,296 / 11,472 |
 | Static DRAM data / BSS | 10,836 / 91,544 |
 | IRAM | 51,456 |
@@ -226,5 +232,5 @@ idle worker and RAM-only virtual fuses. It neither enables a PHY nor calls
 timing or persistence result. The simulated controller discards outstanding
 transfers at reset. Before enabling USB, verify VBUS detection on a board
 with separate power, endpoint teardown and stale completion handling,
-suspend and re-enumeration, BOOT wiring and task scheduling. Keep storage
-isolation, provisioning and scoped resets behind their separate reviews.
+suspend and re-enumeration, BOOT wiring and task scheduling. Keep the Linux
+storage and provisioning fixtures out of any device build.

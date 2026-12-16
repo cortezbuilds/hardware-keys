@@ -31,8 +31,9 @@ def check_config(config):
 def check_link_inputs(link):
     # IDF may list an unused archive as LOAD. Reject even one extracted object.
     require(not re.search(r"lib(?:mbedcrypto|mbedtls|mbedx509|everest|p256m)\.a\(|\brand\.c\.obj"
-                          r"|/(?:hostcrypto|host|comparison)/|\b(?:check_selection|test_dispatch|"
-                          r"test_policy|test_worker|native|tests)\.c\.o(?:bj)?\b", link), "unreviewed map input")
+                          r"|/(?:hostcrypto|host|comparison|storage|optimized|sanitized)/|\b(?:check_selection|test_dispatch|"
+                          r"test_policy|test_worker|native|tests|bank|test_bank|grant|test_grant|"
+                          r"matrix|ctap_lab|peers|store|otp)\.c\.o(?:bj)?\b", link), "unreviewed map input")
 
 
 def composite_symbols(exported, code, link):
@@ -81,6 +82,7 @@ def symbols(text, link, *, composite=False):
     forbidden = re.compile(r"^(?:getrandom$|rand$|srand$|random$|random_uniform|mbedtls_(?:entropy|"
                            r"platform_get_entropy|ctr_drbg|hmac_drbg|rsa|psa_rsa|psa_its)|"
                            r"rsa_|sm[23]_|piv_attest|ctap_reset_data|tinyusb_|esp_wifi_|"
+                           r"bank_(?:load|commit|recover)|challenge_begin|reset_applet|provision$|staging_writes|"
                            r"main$|check_selection|start_provider|scheduler_suite)|"
                            r"ml_?(?:kem|dsa)|ed25519|x25519|secp(?:384|521)|secp256k1", re.I)
     if composite:

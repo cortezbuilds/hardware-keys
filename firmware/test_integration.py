@@ -61,6 +61,16 @@ class Integration(unittest.TestCase):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "map input"):
                 audit.check_link_inputs(path)
 
+    def test_no_storage_fixtures_in_target(self):
+        for unit in ("bank", "test_bank", "grant", "test_grant", "matrix", "ctap_lab",
+                     "peers", "store", "otp"):
+            for path in (f"main.a({unit}.c.obj)", f"/work/{unit}.c.o"):
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, "map input"):
+                    audit.check_link_inputs(path)
+        for folder in ("storage", "optimized", "sanitized"):
+            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, "map input"):
+                audit.check_link_inputs(f"/work/{folder}/link.c.o")
+
     def test_composite_excludes_provisioning_and_other_classes(self):
         for name in ("sign_with_device_key", "get_cert", "ctap_install_private_key",
                      "piv_get_serial", "tud_cdc_read", "CTAPHID_Init", "tuh_init"):

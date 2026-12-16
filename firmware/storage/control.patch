@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+--- a/applets/admin/admin.c
++++ b/applets/admin/admin.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds Linux storage fixture, 2026-12-16.
+@@ -194,0 +196,8 @@
++
++// Load only the reviewed runtime flags. No manufacturing PIN or repair.
++int lab_read_features(void) {
++  current_config_valid = 0;
++  if (admin_platform_device_config_read(&current_config) < 0) return -1;
++  current_config_valid = 1;
++  return 0;
++}
+--- a/src/platform-config.c
++++ b/src/platform-config.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds Linux storage fixture, 2026-12-16.
+@@ -170,2 +171,2 @@
+-  // Flash-backed platforms can only rewrite the page as an erase block. Always
+-  // copy the full page, repair invalid metadata in RAM, then write one full page.
++  // Allow default construction only for a completely erased page.
++  // The host write gate is closed until explicit first provisioning.
+@@ -173 +174,5 @@
+-  if (!config_page_valid(&page)) config_set_defaults(&page, page.platform_word);
++  if (!config_page_valid(&page)) {
++    const uint8_t *raw = (const uint8_t *)&page;
++    for (size_t i = 0; i < sizeof(page); ++i) if (raw[i] != 0xff) return -1;
++    config_set_defaults(&page, page.platform_word);
++  }
+--- a/applets/oath/oath.c
++++ b/applets/oath/oath.c
+@@ -1,0 +2 @@
++// Modified for the Cortez Builds Linux storage fixture, 2026-12-16.
+@@ -65 +66 @@
+-  if (!reset && get_file_size(OATH_FILE) >= 0) return 0;
++  if (!reset) return get_file_size(OATH_FILE) >= 0 ? 0 : -1;

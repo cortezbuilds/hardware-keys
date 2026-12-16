@@ -1,5 +1,5 @@
 {
-  "app_free": 753856,
+  "app_free": 753824,
   "bootloader_free": 11472,
   "files": {
     "bootloader/bootloader.bin": {
@@ -7,23 +7,23 @@
       "sha256": "e36e2f1288654b88ca70fcfaeff0e78c6992271531d94bae073ae921c922c50b"
     },
     "ck_platform.bin": {
-      "bytes": 294720,
-      "sha256": "e3f0d71f4a8aab24b01dc6bd7d5be8dd96ca78a5e43e45ccf6faf7a66bf3e935"
+      "bytes": 294752,
+      "sha256": "31f89e84ef2c7296b57f80d7c2a13a335463d17d7ac226242cafd4afaf0c5a4c"
     },
     "ck_platform.elf": {
-      "bytes": 3447208,
-      "sha256": "87a6e92b4119b4cee56da416e892889ed826382e55f45f922ab085a9868d62f9"
+      "bytes": 3447376,
+      "sha256": "cb96b4708841aa41470d4bb45fffe01c90294d07410179a2a3ffc213191f76b7"
     },
     "ck_platform.map": {
-      "bytes": 2851231,
-      "sha256": "b37566f63913d4c32a66d577404241b4b2ee73737c51789b96d53e110e336aff"
+      "bytes": 2851347,
+      "sha256": "122255d452451140c991f296a1ab9ab141a803b8b43b1fd3fe771bc5029b415b"
     },
     "partition_table/partition-table.bin": {
       "bytes": 3072,
       "sha256": "636a63afa58e1e72452162cf46511fccef405dabf34b92a8395b6d89914543e4"
     }
   },
-  "inputs": "cc1f7be043e664701b9d6ed6e822f9ccf103aeb4e5dc145534e7d0a19b3607b7",
+  "inputs": "338c1a36e6549764d4348fa89b272ba9ccd3f81a1b3823271db45d5628a53f1c",
   "plans": {
     "crypto": [
       92,
