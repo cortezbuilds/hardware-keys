@@ -1,5 +1,9 @@
 # Phase C · Combined ESP32-S3 feasibility
 
+For subsequent platform and worker measurements, see
+[Integration Batch 1](../firmware/integration/README.md). The results
+below describe the original Phase C assessment.
+
 **Keep the three boards separate.** A CCID interface and a FIDO HID
 interface fit the controller. Core handled several competing requests in
 simulation. The independent port still lacks the platform services,

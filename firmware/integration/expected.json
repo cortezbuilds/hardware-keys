@@ -1,0 +1,93 @@
+{
+  "app_free": 769584,
+  "bootloader_free": 11472,
+  "files": {
+    "bootloader/bootloader.bin": {
+      "bytes": 21296,
+      "sha256": "e36e2f1288654b88ca70fcfaeff0e78c6992271531d94bae073ae921c922c50b"
+    },
+    "ck_platform.bin": {
+      "bytes": 278992,
+      "sha256": "d65ed4e99e8a691cfe63b7d42596321bbc5557163d5d1d48c1c2a11d69b8b1f3"
+    },
+    "ck_platform.elf": {
+      "bytes": 3173492,
+      "sha256": "8ff215cac3bedfb4b47a0437d03b35180f678c00021d1fb59c03e6581301905e"
+    },
+    "ck_platform.map": {
+      "bytes": 2754706,
+      "sha256": "ebbee76e458f28a1af81c97305c395ff3cf14c6b5a7332301e14f1a2bdc3e91a"
+    },
+    "partition_table/partition-table.bin": {
+      "bytes": 3072,
+      "sha256": "636a63afa58e1e72452162cf46511fccef405dabf34b92a8395b6d89914543e4"
+    }
+  },
+  "inputs": "e485154642a0f6f942775b27d535a2fc53d107875380393a79e14f05d13756f5",
+  "partial": {
+    "bss": 17156,
+    "data": 102,
+    "text": 133667
+  },
+  "plans": {
+    "comparison": [
+      26,
+      "8da7a990c23b11f7752920eccbcf8619565c5d5342d57c7be911c201ce28e4dc"
+    ],
+    "crypto": [
+      92,
+      "f83179b946873edd516d1595b825d66e8f63a73ae7d81f455727c78f418ffe26"
+    ],
+    "idf/build": [
+      470,
+      "e01d137ea646d55ea0f5b8132415840076f8d49f08176e014e7ed564a13eac8b"
+    ],
+    "idf/build/bootloader": [
+      104,
+      "92a0adfcca1655225997183fbf1dba6aead5e127d821844871f7288988456761"
+    ],
+    "objects": [
+      24,
+      "b17242b8c60e1a577f180926c44d6433136c3f619ceaf18fae87a687a221788b"
+    ]
+  },
+  "stack": {
+    "frames": 755,
+    "largest": 2144,
+    "piv_9c_frames": {
+      "K__short_weierstrass_sign": 176,
+      "add_sub_mpi": 32,
+      "card": 368,
+      "ck_sign": 32,
+      "core_dispatch": 32,
+      "ecc_sign": 32,
+      "ecp_mul_restartable_internal$isra$0": 288,
+      "ecp_normalize_jac": 48,
+      "ecp_normalize_jac_many": 64,
+      "execute": 32,
+      "mbedtls_ecdsa_sign": 64,
+      "mbedtls_ecdsa_sign_restartable": 112,
+      "mbedtls_ecp_mul_restartable": 32,
+      "mbedtls_mpi_add_abs": 32,
+      "mbedtls_mpi_copy": 32,
+      "mbedtls_mpi_div_mpi": 160,
+      "mbedtls_mpi_grow": 32,
+      "mbedtls_mpi_mod_mpi": 32,
+      "mbedtls_mpi_mul_mod": 32,
+      "mbedtls_mpi_sub_mpi": 32,
+      "mbedtls_platform_zeroize": 32,
+      "mbedtls_zeroize_and_free": 32,
+      "piv_general_authenticate_dispatch_classic": 1424,
+      "piv_process_apdu": 80,
+      "process_apdu_from": 32,
+      "process_apdu_impl": 48,
+      "worker_main": 48
+    },
+    "piv_9c_prefix": 3360
+  },
+  "static_ram": {
+    "dram_bss": 88696,
+    "dram_data": 10144,
+    "iram": 51200
+  }
+}
