@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+set -eu
+case "$(id -u):$USER" in
+    1001:lab|1002:rescue) ;;
+    *) exit 1 ;;
+esac
+twm -f /etc/twmrc &
+wm=$!
+sleep 1
+kill -0 "$wm"
+xmessage -fn fixed -geometry 380x90+40+40 -title "Session-$USER" -timeout 4 "Desktop session" &
+app=$!
+sleep 1
+kill -0 "$wm" && kill -0 "$app" || exit 1
+touch "$HOME/active"
+wait "$app" || :
+kill "$wm" || :
+wait "$wm" || :

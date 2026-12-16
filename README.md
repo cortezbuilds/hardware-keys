@@ -28,6 +28,10 @@ GPL-3.0-only and the original firmware port uses MPL-2.0. See the
 
 ## Current evidence
 
+The [Linux login lab](desktop_login/README.md) runs XDM in a diskless
+VM with a separate recovery account. It uses the FIDO reference board
+for a second factor. All login configuration stays inside the guest.
+
 The ESP32-S3 lab runs [OpenPGP acceptance checks](acceptance/README.md) and [PIV signing through OpenSC](piv_lab/README.md). The [combined build](piv_lab/build.md) adds two lab patches to the pinned inputs below. The [button and LED guide](presence/README.md) separates the RAM wiring test from the OpenPGP interaction checks. See the [redacted hardware results](docs/presence-piv.md) for what was measured.
 
 The [two-board recovery lab](passkey_lab/README.md) pairs that PIV identity with a separate Pico FIDO board. The [hardware results](docs/recovery-fido.md) cover loss of the primary, username-free sign-in in Chromium and Brave, and deletion of the test passkey.
