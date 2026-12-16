@@ -218,7 +218,10 @@ those implementations unchanged. No PQ operation is enabled on hardware.
 
 ### [N19 · Design production hardening and verified updates](https://github.com/cortezbuilds/hardware-keys/issues/36)
 
-**Very hard** · Document physical threats, firmware authenticity, rollback, debug access, secure boot, flash encryption and recovery. Validate on a simulator first. Any irreversible action needs separate approval.
+**Designed and simulated** · [Policy, results and hardware gates](hardening.md).
+The signed trial passed on two ESP32-S3 emulator versions. Encrypted
+restart remains unresolved. Preserve the reference devices. Any physical
+transition needs its own review and approval.
 
 ### [N20 · Prototype a compact PCB and enclosure](https://github.com/cortezbuilds/hardware-keys/issues/37)
 

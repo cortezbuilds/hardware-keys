@@ -54,5 +54,13 @@ image and a private reader. Refuse a changed session or missing interface.
 Never initiate a PIN prompt, credential operation, write or automatic
 reselection in this profile. Verification restarts the board.
 
+The [hardening experiment](docs/hardening.md) is emulator-only. Its
+synthetic probe can trigger irreversible first-boot changes if misplaced
+on real hardware. Reject any path to a physical installer or any release
+claim based on simulator results. Keep boot keys, package approval and
+Git signing separate. Treat an encrypted restart refusal as unresolved.
+Review recovery at the new security version before authorizing any
+transition that could make an older image ineligible.
+
 Review [source and distribution boundaries](docs/third-party.md) before
 adding a platform or distributing artifacts.

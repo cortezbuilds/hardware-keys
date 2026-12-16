@@ -234,3 +234,16 @@ The host experiments use locally installed OpenSSL, OpenSSH, GnuPG,
 python-fido2 and cryptography. No upstream code, binary, generated
 credential or data capture is bundled here. [Project license scopes](../LICENSE)
 apply to the original host fixtures and firmware measurement tooling.
+
+## Hardening simulation
+
+The [update tests](hardening.md) use the existing ESP-IDF v5.5 SDK
+and Espressif's [bundled](https://github.com/espressif/qemu/tree/esp-develop-9.0.0-20240606)
+and [comparison](https://github.com/espressif/qemu/tree/esp-develop-9.2.2-20260417)
+QEMU versions as external programs. Keep QEMU and ROM components under
+their own terms. The [host fixture](../hardening_lab/esp_fixture.py) uses
+[esptool and espsecure](https://github.com/espressif/esptool) 5.7.0
+and [cryptography](https://github.com/pyca/cryptography) 51.0.1. No SDK,
+tool binary, ROM, upstream source or generated image is bundled here.
+The [existing scopes](../LICENSE) cover original firmware test tooling
+and host experiments.
