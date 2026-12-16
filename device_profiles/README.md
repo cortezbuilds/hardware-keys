@@ -15,9 +15,13 @@ adapter](adapters/canokey.py) has a separate USB identity and capability.
 | `pico-fido` | FIDO2 lab | Selected HID node, exact report, USB parent, competing devices, binding and PIN retries |
 | `canokey-core` | Build only | No adapter or host operations |
 | `canokey-oath-lab` | [OATH public fixtures only](../docs/oath.md) | Matched ROM digest, USB descriptors, UART and native ports, exclusive PC/SC, ATR, applet, store and inventory |
+| `canokey-combined-lab` | [Read-only desktop](../docs/combined-desktop.md) | Explicit ports and ROM digest, pinned image and marker, sole private reader, same-device HID and four public profiles |
 
 The existing commands still expect their designated reference profile.
-The desktop opens guides only after a complete passing health report and
+The [combined adapter](adapters/combined.py) grants only `combined-compare`
+and `combined-overview`. It cannot open any reference guide. The generic
+`canokey-combined` test name and the Phase C probe remain unsupported.
+The default Pico OpenPGP desktop opens guides only after a complete passing health report and
 a unique matching enumeration. Each guide independently checks its target.
 PIV still requires the expected OpenPGP key fingerprints. The OpenPGP AID
 contains only half the USB serial, so it cannot replace the full USB binding.
@@ -43,6 +47,9 @@ Run the profile fixtures from the repository root with Python 3.11 or later.
 ```sh
 python3 -B -m unittest device_profiles.test_profiles device_profiles.test_canokey
 ```
+
+With PySide6 installed, also run `python3 -B -m unittest device_profiles.test_combined`
+to check command-line routing and explicit target selection.
 
 The fixtures use synthetic descriptors and block real discovery. They also
 load the build-only profile in an interpreter where host adapters are absent.

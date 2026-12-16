@@ -1,8 +1,10 @@
 # Sequential acceptance on one disposable ESP32-S3
 
 This harness requires the [separate four-applet image](../firmware/bringup/README.md).
-It grants no authority to alter a board. It provides no auto-selection,
-general provisioning, firmware update or desktop integration. Use only a
+For the read-only Qt session on an already initialized board, use the
+[combined desktop guide](../docs/combined-desktop.md) instead of this
+enrollment procedure. This harness grants no authority to alter a board.
+It provides no auto-selection, general provisioning or firmware update. Use only a
 separately approved, isolated test host and public lab inputs. Keep signing
 tokens, other native token cables and production accounts out of the run.
 

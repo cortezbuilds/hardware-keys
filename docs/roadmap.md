@@ -201,8 +201,10 @@ sign-ins around a power cut and 94 public OATH results.
 request and verified credentials after native USB removal during Selection
 and again after full power loss. Scoped reset evidence is limited to
 isolated copies. Keep the independent devices as references. Whole-image
-rollback remains possible. Batch 6 still needs to bind the serial-less
-combined target before exposing any operation in the desktop app.
+rollback remains possible. [Batch 6](combined-desktop.md) binds the
+serial-less target to the approved ROM, firmware, reader and HID paths
+for a read-only desktop session. Removal clears the display. Reconnection
+requires explicit selection and a fresh firmware comparison.
 
 ## Later optional work
 

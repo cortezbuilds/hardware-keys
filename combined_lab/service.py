@@ -45,12 +45,12 @@ def _guarded(binding, socket, exchange):
 
 
 @contextmanager
-def private_service():
+def private_service(*, parent="/tmp"):
     """Fresh unprivileged process. Reuse the same private pathname after power loss."""
     pc._require(os.geteuid() and pc._SOCKET not in os.environ and "smartcard.scard" not in sys.modules
                 and b"libpcsclite" not in Path("/proc/self/maps").read_bytes() and pc._host_is_idle(),
                 "unexpected host client or daemon")
-    with tempfile.TemporaryDirectory(prefix="combined-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="combined-", dir=parent) as directory:
         root = Path(directory)
         pc._driver(root, _SHARED, NAME)
         socket = str(root / "socket/pcscd.comm")

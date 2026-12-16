@@ -42,6 +42,26 @@ class TargetError(Exception):
     """Fixed reasons only. Never include a path, device string or serial."""
 
 
+def identity(path):
+    """Private SHA-256 of the ROM-verified MAC rendered as twelve uppercase hex digits."""
+    # Inspect the inode without activating a device or blocking on a FIFO.
+    fd = os.open(path, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_nlink != 1):
+            raise TargetError("unsafe identity file")
+        with open(f"/proc/self/fd/{fd}", "rb") as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                raise TargetError("changed identity file")
+            data = stream.read(66)
+    finally:
+        os.close(fd)
+    if not re.fullmatch(rb"[0-9a-f]{64}\n?", data):
+        raise TargetError("missing identity")
+    return data.strip().decode("ascii")
+
+
 def _require(ok, reason):
     if not ok:
         raise TargetError(reason)
