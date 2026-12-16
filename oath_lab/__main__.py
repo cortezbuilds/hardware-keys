@@ -3,13 +3,10 @@
 
 import argparse
 import hashlib
-import os
 from pathlib import Path
-import re
-import stat
 import time
 
-from device_profiles.adapters.canokey import Binding, TargetError, absent
+from device_profiles.adapters.canokey import Binding, TargetError, absent, identity
 from . import flow
 from .applet import Applet, AppletError
 from .transport import TransportError, private_service
@@ -24,20 +21,6 @@ def _empty(connect, binding, expected=None):
         if card.inventory() != {}:
             raise flow.FlowError("store not empty")
         return card.handle
-
-
-def identity(path):
-    """Private SHA-256 of the ROM-verified MAC rendered as twelve uppercase hex digits."""
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, "rb") as stream:
-        info = os.fstat(fd)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                or info.st_mode & 0o077 or info.st_nlink != 1):
-            raise TargetError("unsafe identity file")
-        data = stream.read(66)
-    if not re.fullmatch(rb"[0-9a-f]{64}\n?", data):
-        raise TargetError("missing identity")
-    return data.strip().decode("ascii")
 
 
 def run(port, uart, disposable, expected, confirm=input):

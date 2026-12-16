@@ -47,8 +47,12 @@ to supervised experiments. Remove other tokens and bind both USB routes
 to the verified ROM and image. The combined USB ID is shared and has no
 serial. Its marker and journal cannot authenticate firmware or detect
 whole-image rollback. Never erase a separate OATH store or use the
-combined image for a real account. Require independent coexistence,
-cancellation, removal and reset evidence before considering desktop use.
+combined image for a real account. The [combined desktop](docs/combined-desktop.md)
+is restricted to firmware comparison and public state on an initialized
+fixture. Require a pre-existing ROM binding, paired ports, the reviewed
+image and a private reader. Refuse a changed session or missing interface.
+Never initiate a PIN prompt, credential operation, write or automatic
+reselection in this profile. Verification restarts the board.
 
 Review [source and distribution boundaries](docs/third-party.md) before
 adding a platform or distributing artifacts.

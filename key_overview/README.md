@@ -1,6 +1,14 @@
 # Hardware Keys desktop
 
-This Linux Qt window reads one designated ESP32-S3 through the
+Choose the profile that matches the installed image. For the initialized
+four-applet board, follow the [combined lab guide](../docs/combined-desktop.md).
+It needs two USB connections, the private ROM binding and **inactive** host
+PC/SC. Verification restarts the board. The window offers no provisioning
+or touch changes for that profile.
+
+## Pico OpenPGP reference board
+
+The default Linux Qt window reads one designated ESP32-S3 through the
 [device health backend](../device_health/README.md). It shows the connection
 state, OpenPGP key slots, remaining retries and five diagnostic results.
 Launch and Refresh are read-only. After a successful check, **Set up touch**
@@ -8,7 +16,7 @@ and **Firmware** open separate guides. Each requires you to select the
 designated board again. Use only a disposable lab card with the three
 OpenPGP roles populated. Keep other readers disconnected.
 
-## Run
+## Run the reference profile
 
 Use the M1 environment with Python 3.11+, PyUSB, pyscard, PC/SC, GnuPG,
 scdaemon and PySide6 (Qt 6). Run from the checkout root. Confirm the

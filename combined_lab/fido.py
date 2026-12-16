@@ -82,16 +82,20 @@ class _Once(CtapHidDevice):
 _PARAMS = [{"alg": -7, "type": "public-key"}]
 
 
-def _info(ctap, configured, remaining):
-    # Compare the canonical encoding to distinguish booleans from integers,
-    # including fields for which python-fido2 supplies defaults when omitted.
-    expected = {
+def _expected_info(configured, remaining):
+    return {
         1: ["FIDO_2_0", "FIDO_2_1"], 2: ["credProtect"], 3: bytes(16),
         4: {"rk": True, "alwaysUv": False, "credMgmt": True, "clientPin": configured,
             "pinUvAuthToken": True, "makeCredUvNotRqd": True},
         5: 1308, 6: [1, 2], 7: 16, 8: 70, 9: ["usb"], 10: _PARAMS,
         13: 4, 14: 0, 20: remaining, 22: ["packed"], 29: 63,
     }
+
+
+def _info(ctap, configured, remaining):
+    # Compare the canonical encoding to distinguish booleans from integers,
+    # including fields for which python-fido2 supplies defaults when omitted.
+    expected = _expected_info(configured, remaining)
     require(cbor.encode(ctap.send_cbor(Ctap2.CMD.GET_INFO)) == cbor.encode(expected))
     require(ClientPin(ctap).get_pin_retries() == (8, None))
 

@@ -30,8 +30,10 @@ use private USB test IDs and a dedicated storage region. The [hardware
 results](docs/bringup.md) cover sequential use. [Batch 5](docs/coexistence.md)
 verified predictable busy responses, cancellation and credential recovery
 after native USB removal and full power loss. Destructive applet resets
-were tested only on isolated copies. The desktop still recognizes only
-the reference profiles.
+were tested only on isolated copies. [Batch 6](docs/combined-desktop.md)
+adds an explicit, read-only desktop mode for that initialized image.
+It checks both cables and compares firmware before displaying the four
+applets. It requires a private ROM identity recorded in advance.
 
 See the [milestone 6 plan](docs/roadmap.md#milestone-6) and
 [third-party inventory](docs/third-party.md). Original host software uses
@@ -66,4 +68,4 @@ The OpenPGP revision pins SDK a2f0a51. A recursive submodule update can restore 
 
 Use the serial adapter for boot diagnostics and native USB for the smart-card path. Test raw CCID before handing the reader to PC/SC, then run GnuPG and SSH against disposable keys. Compare operations with the device present, absent and cold-booted. Start with [M01](https://github.com/cortezbuilds/hardware-keys/issues/1) and establish the isolation baseline in M17 before any change.
 
-The [diagnostic CLI](device_health/README.md) and [desktop app](key_overview/README.md) share read-only health checks. The desktop app also guides reversible OpenPGP touch changes and compares installed firmware with the reviewed build. See the [desktop acceptance results](docs/desktop-acceptance.md). Protocol support does not establish physical tamper resistance. Do not rely on this experimental setup as the only way into an account.
+For the Pico OpenPGP reference board, the [diagnostic CLI](device_health/README.md) and [desktop app](key_overview/README.md) share read-only health checks. The desktop app also guides reversible OpenPGP touch changes and compares installed firmware with the reviewed build. See the [desktop acceptance results](docs/desktop-acceptance.md). Protocol support does not establish physical tamper resistance. Do not rely on this experimental setup as the only way into an account.

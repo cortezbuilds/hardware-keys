@@ -204,6 +204,5 @@ profile would require its original firmware and separate permission.
 No production credentials, simultaneous successful jobs, interrupted
 physical writes, arbitrary host workloads, hardware rollback resistance
 or desktop support were tested. Keep the independent devices as references.
-The [next desktop gate](https://github.com/cortezbuilds/hardware-keys/issues/63)
-requires a separate decision and a verifiable binding for this serial-less
-USB profile.
+[Batch 6](combined-desktop.md) documents the separate physical desktop
+run and the limits of the binding for this serial-less USB profile.
