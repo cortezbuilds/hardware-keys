@@ -15,6 +15,7 @@ a physical target. The current preview meets only the offline introduction.
 | Area | Source today | Direction |
 | --- | --- | --- |
 | App and CLI | [hardware_keys](../hardware_keys/) | One portable verification model with platform-specific access to devices. The preview packages only this module. |
+| Offline Rust experiment | [Results and reproduction](../experiments/host-core/README.md), [Qt session demo](../experiments/host-core/session-demo.md), [shared cases](../contracts/host/README.md) | Rust owns the simulated session. Keep the experiment outside the preview package. |
 | Desktop labs | [key_overview](../key_overview/README.md), [device_health](../device_health/README.md) | Preserve explicit selection and existing lab safeguards. Bring reviewed features into the app one by one. |
 | Device policy | [device_profiles](../device_profiles/README.md) | Identify the exact board and firmware pair. Revoke session state on a disconnect or identity change. No automatic fallback. |
 | Firmware | [firmware](../firmware/README.md) | Own the port, build, releases and update policy. Pin audited upstream code. Separate board-specific I/O, boot and recovery from applet logic. |
@@ -30,6 +31,9 @@ Use one versioned repository for code, clients, packaging and technical
 guides. Keep the current commands and manifest locations working while moving
 one component at a time. Exercise imports, resource loading, clean builds,
 profile denials and recovery before removing any compatibility path.
+
+See the [host language decision](host-architecture.md), [sensitive data
+inventory](security-boundaries.md) and [refactoring guide](clean-code.md).
 
 ## Hardware and cryptography
 

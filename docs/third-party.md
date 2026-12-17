@@ -14,6 +14,29 @@ directory so the wheel cannot inherit files left in `build/lib`. Review
 the full dependency closure and redistribution terms before packaging a
 runtime or publishing a candidate.
 
+## Offline Rust host experiment
+
+The [crate](../experiments/host-core/Cargo.toml) is GPL-3.0-only and
+unpublished. The [Cargo lockfile](../experiments/host-core/Cargo.lock)
+records registry sources, exact versions and checksums. No Rust artifact
+enters the Python wheel or an embedded build.
+
+| Direct source | Use and terms |
+| --- | --- |
+| [ed25519-dalek 3.0.0](https://docs.rs/crate/ed25519-dalek/3.0.0) | BSD-3-Clause. Verify one public example with default features disabled. |
+| [serde 1.0.228](https://docs.rs/crate/serde/1.0.228) and [serde_json 1.0.150](https://docs.rs/crate/serde_json/1.0.150) | MIT or Apache-2.0. Test-only decoding of shared fixtures, including Serde derive. |
+
+On x86-64 Linux, `cargo tree --locked --offline -e normal,build` under
+`experiments/host-core` selects 20 third-party packages, including build tools.
+Tests add seven. The selected graph includes BSD-3-Clause for ed25519-dalek,
+curve25519-dalek and subtle, MIT or Apache-2.0 options for most helpers, Unicode-3.0
+terms alongside the code license for unicode-ident, an MIT option for
+memchr and MIT for zmij. Inspect the package declarations with
+`cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu`.
+The lockfile also covers conditional fiat-crypto and libc packages outside
+that selection. Inspect the graph, compiler runtime, native libraries and
+source notices for each target before any distribution.
+
 ## Phase A ESP32-S3 build probe
 
 The [component definition](../firmware/esp32s3/main/CMakeLists.txt) selects

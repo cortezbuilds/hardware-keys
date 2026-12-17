@@ -8,6 +8,11 @@ Check its blockers and move it to In Progress when starting work. Keep
 short-lived topic branch from current `origin/main`, such as
 `codex/74-linux-preview`. Keep unrelated changes separate.
 
+For refactors, follow the [coding conventions](docs/clean-code.md) and pin
+the behavior with [shared test cases](contracts/host/README.md). Check the
+[data flows](docs/security-boundaries.md) before changing an operation or
+moving it between processes.
+
 ## Signed pull requests
 
 1. Review the complete diff, including new files. Run independent checks

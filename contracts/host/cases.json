@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "signatures": [
+    {"id":"sample-original","message":"Room B opens at 19:00.","matches":true},
+    {"id":"sample-edited","message":"Room B opens at 19:30.","matches":false},
+    {"id":"sample-empty","message":"","matches":false},
+    {"id":"sample-newline","message":"Room B opens at 19:00.\n","matches":false},
+    {"id":"sample-space","message":" Room B opens at 19:00.","matches":false},
+    {"id":"sample-nul","message":"Room B opens at 19:00.\u0000","matches":false},
+    {"id":"sample-unicode","message":"Room B opens at 19：00.","matches":false}
+  ],
+  "capabilities": [
+    {"id":"pgp-openpgp","board":"esp32s3","firmware":"pico-openpgp","operation":"openpgp","allowed":true},
+    {"id":"pgp-piv","board":"esp32s3","firmware":"pico-openpgp","operation":"piv","allowed":true},
+    {"id":"pgp-touch","board":"esp32s3","firmware":"pico-openpgp","operation":"touch","allowed":true},
+    {"id":"pgp-compare","board":"esp32s3","firmware":"pico-openpgp","operation":"firmware-compare","allowed":true},
+    {"id":"fido-passkey","board":"esp32s3","firmware":"pico-fido","operation":"fido2","allowed":true},
+    {"id":"oath-fixtures","board":"esp32s3","firmware":"canokey-oath-lab","operation":"oath-fixtures","allowed":true},
+    {"id":"combined-overview","board":"esp32s3","firmware":"canokey-combined-lab","operation":"combined-overview","allowed":true},
+    {"id":"combined-compare","board":"esp32s3","firmware":"canokey-combined-lab","operation":"combined-compare","allowed":true},
+    {"id":"unsupported-board","board":"other","firmware":"pico-openpgp","operation":"touch","allowed":false},
+    {"id":"unknown-firmware","board":"esp32s3","firmware":"unknown","operation":"openpgp","allowed":false},
+    {"id":"build-only-oath","board":"esp32s3","firmware":"canokey-core","operation":"oath-fixtures","allowed":false},
+    {"id":"build-only-touch","board":"esp32s3","firmware":"canokey-core","operation":"touch","allowed":false},
+    {"id":"build-only-compare","board":"esp32s3","firmware":"canokey-core","operation":"combined-compare","allowed":false},
+    {"id":"pgp-no-flash","board":"esp32s3","firmware":"pico-openpgp","operation":"flash","allowed":false},
+    {"id":"pgp-no-fido","board":"esp32s3","firmware":"pico-openpgp","operation":"fido2","allowed":false},
+    {"id":"fido-no-touch","board":"esp32s3","firmware":"pico-fido","operation":"touch","allowed":false},
+    {"id":"oath-no-combined","board":"esp32s3","firmware":"canokey-oath-lab","operation":"combined-overview","allowed":false},
+    {"id":"combined-no-oath","board":"esp32s3","firmware":"canokey-combined-lab","operation":"oath-fixtures","allowed":false},
+    {"id":"combined-no-touch","board":"esp32s3","firmware":"canokey-combined-lab","operation":"touch","allowed":false}
+  ],
+  "sessions": [
+    {
+      "id":"explicit-selection",
+      "events":["compare","refresh","select","compare","refresh","refresh"],
+      "outcomes":["refused","refused","selected","verified","verified","verified"]
+    },
+    {
+      "id":"cancel-first",
+      "events":["select","cancel","compare","select","compare"],
+      "outcomes":["selected","refused","refused","selected","verified"]
+    },
+    {
+      "id":"cancel-refresh",
+      "events":["select","compare","cancel","refresh","select","compare"],
+      "outcomes":["selected","verified","refused","refused","selected","verified"]
+    },
+    {
+      "id":"remove-reselect",
+      "events":["select","compare","remove","refresh","compare","select","compare"],
+      "outcomes":["selected","verified","refused","refused","refused","selected","verified"]
+    },
+    {
+      "id":"replace-before-compare",
+      "events":["select","replace","compare","select","compare"],
+      "outcomes":["selected","refused","refused","selected","verified"]
+    },
+    {
+      "id":"replace-after-compare",
+      "events":["select","compare","replace","refresh","select","compare"],
+      "outcomes":["selected","verified","refused","refused","selected","verified"]
+    },
+    {
+      "id":"image-rejected",
+      "events":["select","invalid-image","compare","refresh","select","compare"],
+      "outcomes":["selected","refused","refused","refused","selected","verified"]
+    },
+    {
+      "id":"stale-comparison",
+      "events":["select","stale","compare","select","compare","refresh"],
+      "outcomes":["selected","refused","refused","selected","verified","verified"]
+    },
+    {
+      "id":"stale-refresh",
+      "events":["select","compare","stale","refresh","select","compare"],
+      "outcomes":["selected","verified","refused","refused","selected","verified"]
+    },
+    {
+      "id":"peer-reference-survives-reselection",
+      "events":["select","compare","changed-peer","refresh","select","changed-peer","compare","select","compare"],
+      "outcomes":["selected","verified","refused","refused","selected","refused","refused","selected","verified"]
+    }
+  ],
+  "writes": [
+    {"id":"write-confirmed","fault":"none","result":"success","attempts":1,"puts":1,"readbacks":1},
+    {"id":"write-refused","fault":"auth-refused","result":"auth","attempts":1,"puts":0,"readbacks":0},
+    {"id":"write-uncertain","fault":"lost-reply","result":"readback","attempts":1,"puts":1,"readbacks":1},
+    {"id":"write-mismatch","fault":"unchanged","result":"readback","attempts":1,"puts":1,"readbacks":1}
+  ],
+  "images": [
+    {"id":"file-valid","variant":"valid","result":"verified"},
+    {"id":"file-wrong-target","variant":"wrong-target","result":"target"},
+    {"id":"file-truncated","variant":"truncated","result":"size"},
+    {"id":"file-header-mismatch","variant":"header","result":"header"},
+    {"id":"file-changed-payload","variant":"changed-payload","result":"digest"}
+  ]
+}
