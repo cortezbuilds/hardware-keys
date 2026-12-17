@@ -57,10 +57,10 @@ have a [separate experiment](https://github.com/cortezbuilds/hardware-keys/issue
 ## Cross-platform path
 
 Linux is the reference client. Start with the same message, verification
-result and cancellation behavior on each platform. Use the existing Qt client
-to compare a shared UI with a shared core and small native adapters. Keep
-the platform-specific USB, smart-card, serial, entitlement and distribution
-work visible. A mobile sign-in test cannot establish device management.
+result and cancellation behavior on each platform. Use the [desktop and compact Qt layouts](../experiments/host-core/session-demo.md)
+to test the same offline session. Keep [policy portable](host-architecture.md#client-decision)
+and plan platform-specific USB, smart-card, serial, entitlement and distribution
+work separately. A mobile sign-in test cannot establish device management.
 
 | Experiment | First proof |
 | --- | --- |

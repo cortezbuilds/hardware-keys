@@ -62,16 +62,48 @@ state. Comparison restarts the board. Preserve protected input, presence
 and retry limits. Stop on cancellation, timeout or uncertain writes without
 replay or software fallback.
 
-## Platform and firmware limits
+## Client decision
 
-Keep the policy core portable. A shared Qt/QML client could reuse layouts,
-interaction tests and translations. It would still need platform bindings,
-a review of the distributed Qt modules and accessibility checks with each
-screen reader. Thin native clients can use platform controls and permission
-flows directly, at the cost of separate UI implementations and bindings.
-Start with the existing Linux Qt client. Compare both options against the
-same traces before choosing a mobile UI. The Linux subprocess protocol
-does not establish that either mobile platform can ship this worker.
+For [#81](https://github.com/cortezbuilds/hardware-keys/issues/81), keep
+one policy core with thin platform adapters. Use the existing Qt Widgets
+client on Linux. The [compact layout](../experiments/host-core/session-demo.md)
+lets us test the same decisions at phone sizes without choosing a mobile
+toolkit or changing the installed preview.
+
+The [Rust session](../experiments/host-core/src/session.rs) owns the
+selection, first verified peer, pending job and revocation. The
+[profile catalog](../experiments/host-core/src/profiles.rs) owns simulated
+compatibility. The [Qt supervisor](../experiments/host-core/qt_session.py)
+owns the subprocess and deadlines. Both window sizes exchange fixed
+actions and outcomes. No PIN, seed or raw response enters the UI model.
+
+Keep the [Linux fixture watch](../experiments/host-core/src/linux_identity.rs)
+separate from the [live Python session](../combined_lab/desktop.py).
+The latter captures [sysfs bindings](../combined_lab/target.py), delegates
+serial readback to [compare](../combined_lab/compare.py) and runs the
+[public inspection](../combined_lab/overview.py) through a
+[private PC/SC service](../combined_lab/service.py) and
+[guarded hidraw connection](../combined_lab/fido.py). None of these live
+transports is linked to the simulated worker.
+
+| Question | Shared Qt Quick / QML client | Portable core with native clients |
+| --- | --- | --- |
+| What can be shared? | Controls, layouts, interaction tests and translations. The current Widgets layout would need a QML implementation. | Identity, compatibility, verification, refusal and cancellation rules. Each client owns rendering and navigation. |
+| Where does native work remain? | Bind Qt to the core and supply OS permission, detach and lifecycle handlers. | Specify the same small interface for each binding. Check ownership, callback threads, cancellation and late delivery across it. |
+| What needs packaging? | Inventory Qt modules, plugins, bindings, fonts and platform runtimes per build. | Build the core per target. Audit the binding generator or FFI, native libraries and platform packages. |
+| What needs testing? | Focus, text scaling, translation, contrast and screen reader announcements on every supported platform. | Repeat those checks for each UI, plus the same refusal and recovery traces to catch divergence. |
+
+The [shared tests](../experiments/host-core/test_client_traces.py) check
+the worker protocol and the controls after each step. The two Linux
+layouts use the same controller. They cannot establish portability of
+a Python runtime, a Qt platform plugin or an executable child process.
+Before adopting a mobile client, demonstrate a platform build with
+the same outcomes, accessible feedback, interruption and clean shutdown.
+Review the [dependency inventory](third-party.md), source and notice
+obligations, linking model and store terms for each distribution.
+The current prototype packages no mobile libraries.
+
+## Platform and firmware limits
 
 Test clean installation and removal on Linux. Other platforms are
 unverified. Windows needs driver coexistence and detach tests. Android needs

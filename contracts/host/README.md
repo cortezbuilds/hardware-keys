@@ -43,8 +43,9 @@ and outcome arrays. A mismatch retires the selection without returning
 | `unsupported` | The requested action is outside the profile. |
 
 The [client tests](../../experiments/host-core/test_client_traces.py)
-feed both sets of traces to the command-line worker and Qt. On a fault,
-the window sends the corresponding event in place of its next request.
+feed both sets of traces to the command-line worker and the desktop and
+compact Qt windows. On a fault, the window sends the corresponding event
+in place of its next request.
 The test leaves worker replies and the normal UI state transitions intact.
 It also dispatches deliberately out-of-order requests behind disabled
 controls. See [the reproduction steps](../../experiments/host-core/session-demo.md#checks-and-measurements).
