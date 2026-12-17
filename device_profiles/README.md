@@ -52,10 +52,26 @@ and cannot unlock any operation in this table.
 ## Versioned simulation records
 
 The Rust [profile catalog](../experiments/host-core/src/profiles.rs)
-describes the five rows above. Version 1 distinguishes a **synthetic**
-board revision (`synthetic-v1`) from a silicon revision (ESP32-S3 v0.2).
-The fixture models 16 MiB flash. No physical PCB revision, serial number,
-USB identity or authority to access a device is implied.
+describes the five rows above. Record version 2 replaces the placeholder
+`synthetic-v1` with four exact markings from a visual inspection of one
+lab board. The worker protocol and trace format remain at version 1.
+
+| Location | Model | Additional marking |
+| --- | --- | --- |
+| PCB underside | `HW678` | `V0.0.0` |
+| Module shield | [`XH-S3E`](https://sparkleiot.com/en/products/xh-s3e) | `N16R8` |
+
+Treat `V0.0.0` as printed text. It establishes no revision ordering.
+Keep the ESP32-S3 silicon revision (v0.2) and measured flash capacity
+(16 MiB) separate. The module suffix alone cannot verify usable PSRAM,
+the USB bridge or the pinout. A retail description cannot substitute
+another module with the same advertised memory.
+
+The worker simulates these labels. It cannot read them from a device.
+A missing or changed marking fails the exact record check even when
+the chip, flash and application digest match. Matching labels are
+shared by many units and grant no live operations. The build probe
+still has no adapter or allowed operations.
 
 Each simulated target identifies its protocol, required transports, exact
 operation set and the SHA-256 digest of **one application image**. Match
@@ -78,8 +94,9 @@ These checks exercise policy on synthetic data. Comparing a digest field
 does not measure a running image or verify its bootloader, partition table
 or marker. The [live lab](../docs/combined-desktop.md) still requires its
 own ROM binding, readback and interface checks. A release would need a
-verified board revision and a signed manifest covering every required
-component. Keep that decision outside the simulation.
+way to bind the actual target to a supported board revision and a
+signed manifest covering every required component. Keep that decision
+outside the simulation.
 
 ## Add a target
 
