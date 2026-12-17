@@ -1,5 +1,19 @@
 # Third-party sources and notices
 
+## Linux preview
+
+The [preview package](../pyproject.toml) uses
+[PySide6 Essentials 6.12.1](https://pypi.org/project/PySide6-Essentials/6.12.1/)
+and cryptography 51.0.1 from the existing dependency set below. It imports the Qt
+widgets and Ed25519 verification APIs. The wheel contains the host preview,
+launcher, icon, metadata and GPL text. It does not redistribute the runtime
+libraries, lab tools or any firmware. Build tooling uses
+[setuptools 84.2.1](https://pypi.org/project/setuptools/84.2.1/) (MIT).
+The [build entry point](../setup.py) gives each build a fresh temporary
+directory so the wheel cannot inherit files left in `build/lib`. Review
+the full dependency closure and redistribution terms before packaging a
+runtime or publishing a candidate.
+
 ## Phase A ESP32-S3 build probe
 
 The [component definition](../firmware/esp32s3/main/CMakeLists.txt) selects

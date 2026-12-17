@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hardware Keys
+GenericName=Offline signature preview
+Comment=Check a sample signature and see what happens when the message changes
+Exec=hardware-keys
+Icon=hardware-keys
+Terminal=false
+Categories=Education;
+Keywords=signature;verification;offline;

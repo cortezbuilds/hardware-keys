@@ -7,11 +7,10 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from device_profiles import COMBINED_LAB, OPENPGP
-from .window import Overview
-
 
 def parse(argv=None):
+    from device_profiles import COMBINED_LAB, OPENPGP
+
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--profile", choices=(OPENPGP.firmware, COMBINED_LAB.firmware),
                         default=OPENPGP.firmware)
@@ -29,7 +28,11 @@ def parse(argv=None):
 
 
 def create_window(args):
+    from device_profiles import COMBINED_LAB, OPENPGP
+
     if args.profile == OPENPGP.firmware and args.uart is None and args.identity_file is None:
+        from .window import Overview
+
         return Overview(args.port, args.serial)
     if args.profile == COMBINED_LAB.firmware:
         from device_profiles.adapters.combined import Target
@@ -42,6 +45,11 @@ def create_window(args):
 
 
 def main():
+    if len(sys.argv) == 1:
+        # A first launch has no approved target. Use the same offline exercise
+        # as the installed client without enabling either source-only profile.
+        from hardware_keys.desktop import launch
+        return launch()
     args = parse()
     app = QApplication(["Hardware Keys"])
     try:

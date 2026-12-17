@@ -1,4 +1,11 @@
-# Acceptance roadmap
+# Hardware Keys roadmap
+
+Start with the [developer alpha](alpha.md) and its
+[delivery board](https://github.com/users/cortezbuilds/projects/2/views/3).
+The [release tracker](https://github.com/cortezbuilds/hardware-keys/issues/73)
+defines the acceptance criteria. The original bring-up sequence below is
+preserved for reproducing experiments. Use the current dependency links
+when choosing new work.
 
 [Board](https://github.com/users/cortezbuilds/projects/2/views/2) · [Security boundaries](../SECURITY.md)
 

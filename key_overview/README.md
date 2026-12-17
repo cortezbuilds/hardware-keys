@@ -1,5 +1,10 @@
 # Hardware Keys desktop
 
+With no arguments, `python3 -m key_overview` opens the
+[offline signature exercise](../docs/preview.md). The installed
+`hardware-keys` command includes only that exercise. The profiles below
+require a source checkout, explicit arguments and a supervised lab setup.
+
 Choose the profile that matches the installed image. For the initialized
 four-applet board, follow the [combined lab guide](../docs/combined-desktop.md).
 It needs two USB connections, the private ROM binding and **inactive** host
