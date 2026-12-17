@@ -129,6 +129,14 @@ image bytes, device identifiers, PINs or credentials enter this protocol.
 The demonstration trusts the locally built executable and staging directory.
 The staging helper provides no release authentication.
 
+The Linux [fixture watch](../experiments/host-core/src/linux_identity.rs)
+borrows a simulated session exclusively during refresh. It reads bounded
+metadata from a caller-controlled synthetic tree. Filesystem stamps and HID
+names remain private to the watch. Only fixed errors cross the boundary.
+A failed check or dropped watch invalidates the session. The fixture must
+have no concurrent untrusted writers. Path checks are separate from opens.
+No live system tree, device node, reader or serial transport is required.
+
 For future Rust work, keep the preview dependency graph device-free. Give one backend
 owner the live handles and a revocable selection tied to the exact operation.
 Revalidate after prompts and before I/O. Preserve retry budgets, presence
