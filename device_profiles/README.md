@@ -28,6 +28,27 @@ contains only half the USB serial, so it cannot replace the full USB binding.
 These checks limit accidental selection and detect observed changes. They
 cannot attest firmware or distinguish a perfect clone.
 
+## Reference adapter decision
+
+Keep both Pico Keys profiles for comparison under the operations in the
+table above. Maintain the [Pico adapter](adapters/pico.py) against the
+[reviewed reference builds](../docs/third-party.md#separate-pico-reference-builds).
+Reproduce regressions on their pinned revisions with dummy inputs. For
+ordinary upstream bugs, reduce the case to public inputs and separate local
+patches from upstream behavior. Coordinate suspected security issues
+privately under [SECURITY.md](../SECURITY.md). Review every new pin, patch,
+license and change to the operation list before adopting it.
+
+The [independent firmware](../firmware/README.md) owns its port, build,
+update policy, release artifacts and recovery procedure. Exclude Pico Keys
+firmware, SDK, patches and proprietary management tools from those paths.
+Choosing RP2350 silicon would require a new port with its own evidence and
+zero initial permissions. It would confer no Pico Keys compatibility.
+
+The [Linux fixture experiment](../experiments/host-core/README.md#linux-identity-fixtures)
+checks continuity on a simulated combined target. It adds no host profile
+and cannot unlock any operation in this table.
+
 ## Add a target
 
 1. Record physical facts in a board entry. Declare a new board and firmware

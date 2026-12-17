@@ -99,6 +99,14 @@ pub struct Session {
 }
 
 impl Session {
+    /// A pending inspection cannot be adopted by a new observer.
+    pub fn ready_mode(&self) -> Option<Mode> {
+        match self.state {
+            State::Ready(_, mode) => Some(mode),
+            State::Inspecting(_) | State::Unselected => None,
+        }
+    }
+
     pub fn invalidate(&mut self) {
         self.state = State::Unselected;
     }

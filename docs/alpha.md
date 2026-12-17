@@ -25,7 +25,8 @@ a physical target. The current preview meets only the offline introduction.
 Keep both Pico Keys firmware profiles as comparison targets in isolated
 adapters. A future RP2350 silicon port would be a separate decision. Building
 our firmware must not require the Pico Keys SDK or management GUI. See
-[the compatibility decision](https://github.com/cortezbuilds/hardware-keys/issues/75).
+[the reference adapter decision](../device_profiles/README.md#reference-adapter-decision)
+and [remaining profile work](https://github.com/cortezbuilds/hardware-keys/issues/75).
 
 Use one versioned repository for code, clients, packaging and technical
 guides. Keep the current commands and manifest locations working while moving

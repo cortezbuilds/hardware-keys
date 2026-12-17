@@ -40,6 +40,8 @@ pub fn matches_sample(message: &[u8]) -> bool {
     })
 }
 
+#[cfg(target_os = "linux")]
+pub mod linux_identity;
 pub mod session;
 
 #[test]

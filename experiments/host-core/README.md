@@ -64,6 +64,45 @@ to a board or prove which image is running. The model tests decisions after
 a simulated failure, without exercising actual transports, timing or the
 Python worker's process isolation. No secret entered the Rust path.
 
+## Linux identity fixtures
+
+The Linux-only [observer](src/linux_identity.rs) tests one condition for a
+public state refresh. The same combined target must remain present while a
+job is pending. Run the [fixtures](src/linux_identity/tests.rs) from the
+repository root with the cached dependencies described above.
+
+```sh
+cargo test --locked --offline --manifest-path experiments/host-core/Cargo.toml --lib linux_identity
+```
+
+1. Attach a watch only after the simulated session completes its own image
+   comparison. A pending job cannot enter the watch. Comparison expects a
+   restart, so it cannot run under the watch either.
+2. Require two consistent observations on attachment and before starting
+   and finishing each refresh. Check explicit native and bridge ports,
+   USB addresses, the combined descriptors, both interfaces, endpoints,
+   HID instance, report and raw mapping. Reject extra USB entries. Allow
+   only the bounded keyboard metadata modeled by the fixture alongside
+   the selected HID entry.
+3. Compare filesystem, inode and change time as well as the variable
+   addresses. Cancellation, missing or changed evidence, and dropping the
+   watch revoke the session. Reconnecting cannot revive a job. The core
+   still checks the single-use token, synthetic binding and peer summary.
+
+The tests create private, mode 0700 directories with regular files and
+literal links. They use a simplified sysfs layout with empty endpoint
+directories and a synthetic raw device number. The fixture and the core's
+numeric binding are independent simulated inputs. No device handle, ROM
+identity or image digest comes from this observer. It cannot authenticate
+firmware or prove that a board was never swapped between observations.
+Cancellation is cooperative between filesystem operations. The caller
+must control the fixture and exclude concurrent untrusted writers.
+
+The CLI, Qt worker and preview have no route to this module. The
+[existing lab](../../docs/combined-desktop.md) retains its separate
+selection, comparison and readback checks. No live enumeration or
+physical result is claimed here.
+
 ## Reproduce the checks
 
 Use the [Linux preview environment](../../docs/preview.md) with Python 3.11+
