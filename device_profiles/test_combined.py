@@ -74,7 +74,7 @@ class Profiles(unittest.TestCase):
         flags = ["--port", "2-3", "--serial", "/dev/ttyACM9", "--uart", "2-4",
                  "--identity-file", str(self.path)]
         explicit = ["--profile", COMBINED_LAB.firmware]
-        with redirect_stderr(io.StringIO()), patch.object(desktop, "Overview") as reference:
+        with redirect_stderr(io.StringIO()), patch("key_overview.window.Overview") as reference:
             for args in (flags, explicit + flags[:-2], explicit + flags[0:2],
                          ["--profile", "canokey-core"] + flags):
                 with self.assertRaises(SystemExit):

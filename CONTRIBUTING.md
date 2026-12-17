@@ -1,12 +1,38 @@
 # Contributing
 
-Choose an open issue on the [board](https://github.com/users/cortezbuilds/projects/2/views/2). Move it to In Progress and use a separate worktree and branch named issue/<number>-<topic> from current main. Keep unrelated changes out of the branch.
+Start with the [project map](docs/alpha.md) and [offline preview](docs/preview.md).
+Choose an issue on the [alpha board](https://github.com/users/cortezbuilds/projects/2/views/3)
+or [follow-up list](https://github.com/users/cortezbuilds/projects/2/views/4).
+Check its blockers and move it to In Progress when starting work. Keep
+`main` as the only long-lived branch. Use a separate worktree and a
+short-lived topic branch from current `origin/main`, such as
+`codex/74-linux-preview`. Keep unrelated changes separate.
 
-Sign each commit using a GitHub-registered signing key. Verify locally with git verify-commit and check GitHub verification after pushing. Open a PR against main. Use “Closes #number” only for completed acceptance criteria and “Refs #number” for partial work.
+## Signed pull requests
 
-Include the test command, revisions, expected result, observed result and remaining uncertainty. Clearly label simulations. Never publish raw device logs. Review the complete diff, resolve conversations and repeat affected checks on the final head before merging. Use a merge commit to preserve signed history. Only move a task to Done after the merge and acceptance evidence are confirmed.
-
-See the [coordination prompt](docs/coordinator.md) for running the first milestone with multiple workers.
+1. Review the complete diff, including new files. Run independent checks
+   on the proposed tree. Record revisions, commands, expected and observed
+   results, and remaining risks. Label simulations and omit raw device logs.
+2. Sign every contributor commit with a GitHub-registered signing key.
+   For [delegated work](docs/coordinator.md), the maintainer must explicitly
+   authorize each signing prompt and sign with the approved hardware key.
+   Verify each outgoing commit locally with `git verify-commit` and check
+   the signer against the approved key. Confirm the committed tree matches
+   the tested tree. Keep the local pre-push hook enabled.
+3. Push the topic branch. Check its exact head before opening a PR against
+   `main`. Verify every signature on GitHub. Use `Refs #N` for partial work
+   and `Closes #N` only for completed acceptance criteria. Wait for
+   independent review, address findings and resolve all conversations.
+   If the base advances, rebase locally. Retest, sign any rewritten commits
+   afresh and repeat verification and review on each changed head.
+4. Use **Squash and merge** with the reviewed head SHA as a guard.
+   [GitHub signs the squash](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-signed-commits).
+   The contributor signature stays on the PR head. Record both SHAs.
+   Fetch `main` and check that the squash is verified, has the tested base
+   as its sole parent and has the same tree as the reviewed head.
+5. Preserve any remaining local work before retiring the worktree and branch.
+   Move an issue to Done only after verifying the merge and all acceptance
+   evidence. Keep unfinished issues open.
 
 ## License and review
 
