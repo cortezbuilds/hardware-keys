@@ -72,18 +72,24 @@ class ClientTraces(unittest.TestCase):
                 self.assertFalse(result.stderr)
                 self.assertTrue(result.stdout == "".join(replies).encode("ascii"))
 
-    def test_desktop_window(self):
+    def test_windows(self):
         for name, steps in traces():
-            with self.subTest(trace=name):
-                self.exercise_window(steps)
+            for compact in (False, True):
+                with self.subTest(trace=name, compact=compact):
+                    self.exercise_window(steps, compact)
 
-    def exercise_window(self, steps):
+    def exercise_window(self, steps, compact):
         client = ScenarioClient(WORKER, delay_ms=0)
-        window = SessionWindow(client)
+        window = SessionWindow(client, compact=compact)
+        if compact:
+            window.resize(360, 640)
         replies = []
         client.status.connect(replies.append)
         window.show()
         try:
+            for action in ("select", "compare", "refresh", "cancel", "remove", "replace"):
+                button = getattr(window, action)
+                self.assertTrue(button.accessibleName().startswith(button.text() + " "))
             for event, expected in steps:
                 replies.clear()
                 trigger(window, client, event)
@@ -94,6 +100,9 @@ class ClientTraces(unittest.TestCase):
                 self.assertEqual(window.compare.isEnabled(), expected == "selected")
                 self.assertEqual(window.refresh.isEnabled(), expected == "verified")
                 self.assertEqual("Simulated match" in window.result.text(), expected == "verified")
+                if compact:
+                    self.assertLessEqual(window.result.heightForWidth(window.result.width()),
+                                         window.result.height())
         finally:
             window.close()
             retire(client)

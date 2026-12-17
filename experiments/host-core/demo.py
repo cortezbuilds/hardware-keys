@@ -34,6 +34,13 @@ QPushButton:focus, QPushButton#secondary:focus { border-color: white; }
 QPushButton:pressed, QPushButton#secondary:pressed { border-color: #70e5bb; }
 """
 
+COMPACT_STYLE = """
+QLabel#title { font-size: 24px; }
+/* Reserve two lines so wrapped results don't move the controls. */
+QLabel#result { font-size: 18px; min-height: 54px; }
+QPushButton { padding: 10px 6px; }
+"""
+
 MESSAGES = {
     "idle": "Select a key to begin.",
     "select": "Selecting key…",
@@ -80,64 +87,111 @@ def _key_art():
 
 
 class SessionWindow(QWidget):
-    def __init__(self, client):
+    def __init__(self, client, *, compact=False):
         super().__init__()
         self._client = client
+        self._compact = compact
         self.setWindowTitle("Hardware Keys — Simulation")
         self.setObjectName("demo")
-        self.setStyleSheet(STYLE)
-        self.setMinimumWidth(600)
-        self.resize(640, 480)
-
         page = QVBoxLayout(self)
-        page.setContentsMargins(32, 26, 32, 28)
+        if compact:
+            self.setStyleSheet(STYLE + COMPACT_STYLE)
+            self.setMinimumSize(360, 640)
+            self.resize(390, 844)
+            page.setContentsMargins(18, 18, 18, 18)
+        else:
+            self.setStyleSheet(STYLE)
+            self.setMinimumWidth(600)
+            self.resize(640, 480)
+            page.setContentsMargins(32, 26, 32, 28)
         page.setSpacing(10)
+        self._heading(page)
+        if compact:
+            page.addStretch(1)
+        self._check_panel(page)
+        page.addSpacing(10)
+        if compact:
+            page.addStretch(1)
+        self._events(page)
+        page.addStretch(2)
+        self._show("idle")
+        client.status.connect(self._receive)
+
+    def _heading(self, page):
         header = QHBoxLayout()
         header.addWidget(_label("Hardware Keys", "brand"))
         header.addStretch()
         header.addWidget(_label("SIMULATION", "mode"))
         page.addLayout(header)
         page.addSpacing(12)
-        page.addWidget(_label("Firmware check", "title"))
-        page.addWidget(_label("Select a simulated key and compare its firmware.\n"
-                              "This exercise reads no devices or firmware files.", "intro"))
+        title = _label("Firmware check", "title")
+        if self._compact:
+            heading = QHBoxLayout()
+            heading.addWidget(title, 1)
+            heading.addWidget(_key_art())
+            page.addLayout(heading)
+            intro = _label("Compare a simulated key’s firmware.\n"
+                           "No device or firmware file is read.", "intro")
+            intro.setWordWrap(True)
+        else:
+            page.addWidget(title)
+            intro = _label("Select a simulated key and compare its firmware.\n"
+                           "This exercise reads no devices or firmware files.", "intro")
+        page.addWidget(intro)
         page.addSpacing(10)
 
+    def _check_panel(self, page):
         card = QFrame()
         card.setObjectName("card")
         panel = QVBoxLayout(card)
-        panel.setContentsMargins(22, 20, 22, 20)
-        panel.setSpacing(16)
-        status = QHBoxLayout()
         self.result = _label("", "result")
-        status.addWidget(self.result, 1)
-        status.addWidget(_key_art())
-        panel.addLayout(status)
+        if self._compact:
+            panel.setContentsMargins(16, 16, 16, 16)
+            panel.setSpacing(10)
+            self.result.setWordWrap(True)
+            panel.addWidget(self.result)
+        else:
+            panel.setContentsMargins(22, 20, 22, 20)
+            panel.setSpacing(16)
+            status = QHBoxLayout()
+            status.addWidget(self.result, 1)
+            status.addWidget(_key_art())
+            panel.addLayout(status)
         actions = QHBoxLayout()
-        self.select = self._button(actions, "select")
-        self.compare = self._button(actions, "compare")
-        self.refresh = self._button(actions, "refresh")
-        self.cancel = self._button(actions, "cancel", secondary=True)
+        self.select = self._button(actions, "select", "Select simulated key")
+        self.compare = self._button(actions, "compare", "Compare firmware")
+        if self._compact:
+            panel.addLayout(actions)
+            actions = QHBoxLayout()
+        self.refresh = self._button(actions, "refresh", "Refresh firmware check")
+        self.cancel = self._button(actions, "cancel", "Cancel firmware check", secondary=True)
         panel.addLayout(actions)
-        panel.addWidget(_label("Cancel during a check, then select the key again.", "caption"))
+        hint = ("Cancel clears the selection." if self._compact else
+                "Cancel during a check, then select the key again.")
+        caption = _label(hint, "caption")
+        caption.setWordWrap(self._compact)
+        panel.addWidget(caption)
         page.addWidget(card)
-        page.addSpacing(10)
 
+    def _events(self, page):
         events = QHBoxLayout()
         info = QVBoxLayout()
         info.setSpacing(3)
         info.addWidget(_label("Simulate a change", "section"))
         info.addWidget(_label("Either event clears the selection.", "caption"))
-        events.addLayout(info, 3)
-        self.remove = self._button(events, "remove", secondary=True)
-        self.replace = self._button(events, "replace", secondary=True)
+        if self._compact:
+            page.addLayout(info)
+        else:
+            events.addLayout(info, 3)
+        self.remove = self._button(events, "remove", "Remove simulated key", secondary=True)
+        self.replace = self._button(events, "replace", "Replace simulated key", secondary=True)
         page.addLayout(events)
-        page.addStretch()
-        self._show("idle")
-        client.status.connect(self._receive)
 
-    def _button(self, row, verb, secondary=False):
+    def _button(self, row, verb, name, secondary=False):
         button = QPushButton(verb.capitalize())
+        button.setAccessibleName(name)
+        if self._compact:
+            button.setMinimumSize(44, 48)
         if secondary:
             button.setObjectName("secondary")
         button.clicked.connect(lambda: self._start(verb))
@@ -155,6 +209,8 @@ class SessionWindow(QWidget):
         self.cancel.setEnabled(state in ("compare", "refresh", "pending"))
         self.remove.setEnabled(state in ("selected", "verified"))
         self.replace.setEnabled(self.remove.isEnabled())
+        if self._compact and self.focusWidget() is None:
+            self.focusNextChild()
 
     def _start(self, verb):
         self._show(verb)
@@ -192,13 +248,14 @@ class SessionWindow(QWidget):
 
 
 def main():
-    if len(sys.argv) != 1:
+    compact = sys.argv[1:] == ["--compact"]
+    if sys.argv[1:] and not compact:
         return 2
     app = QApplication(["Hardware Keys"])
     app.setQuitOnLastWindowClosed(False)
     worker = Path(__file__).resolve().with_name("host-session")
     client = SessionClient(worker, delay_ms=1500)
-    window = SessionWindow(client)
+    window = SessionWindow(client, compact=compact)
     app.lastWindowClosed.connect(lambda: client.when_stopped(app.quit))
     window.show()
     return app.exec()

@@ -21,6 +21,11 @@ python3 -B "$crate/package_demo.py" "$stage"
 python3 -B "$stage/demo.py"
 ```
 
+For a phone-sized window on the same Linux machine, run
+`python3 -B "$stage/demo.py" --compact`. Both layouts use the same
+Rust worker, Qt supervisor and controls. The compact layout uses two
+rows of actions and keeps Cancel in place as the result wraps.
+
 1. Choose **Select** and **Compare**. Click **Cancel** as the comparison
    starts or while it is pending. Only **Select** should become available
    again.
@@ -59,7 +64,7 @@ The [profile catalog](src/profiles.rs) is compiled into the worker.
 synthetic observation or requested operation inside the worker. Clients
 send only fixed verbs. They cannot supply a profile, path or digest.
 The [client tests](test_client_traces.py) exercise all 15 traces and
-93 steps through the command line and desktop window. The five additional
+93 steps through the command line and both window layouts. The five additional
 scenarios cover ambiguity, wrong application, profile substitution,
 missing interface and an unsupported action.
 
@@ -83,6 +88,16 @@ cargo test --locked --offline --release --manifest-path "$crate/Cargo.toml"
 python3 -B -m unittest discover -s "$crate"
 python3 -B "$crate/measure_cancel.py"
 ```
+
+The [compact tests](test_compact.py) exercise 360 × 640 and 390 × 844
+logical pixels on Linux with Qt offscreen. They check control geometry,
+keyboard focus, accessible names, cancellation and worker cleanup.
+[Shared traces](test_client_traces.py) check each displayed result and
+enabled action against the same CLI expectations. This leaves touch,
+screen readers, translated text and mobile packaging unverified.
+See the [client decision](../../docs/host-architecture.md#client-decision).
+
+### Original session experiment
 
 On 17 December 2026 the Rust library, worker and Qt client agreed on all
 10 [shared session traces](../../contracts/host/cases.json) covering 62
