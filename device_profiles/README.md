@@ -49,6 +49,38 @@ The [Linux fixture experiment](../experiments/host-core/README.md#linux-identity
 checks continuity on a simulated combined target. It adds no host profile
 and cannot unlock any operation in this table.
 
+## Versioned simulation records
+
+The Rust [profile catalog](../experiments/host-core/src/profiles.rs)
+describes the five rows above. Version 1 distinguishes a **synthetic**
+board revision (`synthetic-v1`) from a silicon revision (ESP32-S3 v0.2).
+The fixture models 16 MiB flash. No physical PCB revision, serial number,
+USB identity or authority to access a device is implied.
+
+Each simulated target identifies its protocol, required transports, exact
+operation set and the SHA-256 digest of **one application image**. Match
+the application pin to the corresponding source when reviewing changes.
+
+| Profile | Application pin |
+| --- | --- |
+| Pico OpenPGP | [Reviewed OpenPGP and PIV build](adapters/pico.py) |
+| Pico FIDO | [FIDO application](../docs/recovery-fido.md#reproduce-the-fido-build) |
+| OATH lab | [`ck_oath_lab.bin`](../firmware/oath/expected.json) |
+| Combined lab | [`ck_platform.bin`](../firmware/bringup/expected.json) |
+| Core build probe | None. Build-only evidence grants no operations. |
+
+Keep a catalog lookup separate from an operation check. The worker must
+choose the expected record independently and require exactly one matching
+candidate. Reject changed fields, a substituted profile and unsupported
+actions. A refusal clears the selection. See the [fault traces](../contracts/host/client-sessions.json).
+
+These checks exercise policy on synthetic data. Comparing a digest field
+does not measure a running image or verify its bootloader, partition table
+or marker. The [live lab](../docs/combined-desktop.md) still requires its
+own ROM binding, readback and interface checks. A release would need a
+verified board revision and a signed manifest covering every required
+component. Keep that decision outside the simulation.
+
 ## Add a target
 
 1. Record physical facts in a board entry. Declare a new board and firmware

@@ -6,16 +6,17 @@
 mod common;
 
 use common::{HEALTHY, ORIGINAL, restarted};
+use host_core::matches_sample;
+use host_core::profiles::{COMBINED_COMPARE, COMBINED_LAB, COMBINED_OVERVIEW, OATH_LAB, Record};
 use host_core::session::{Binding, Mode, Refused, Session, WorkerResult};
-use host_core::{matches_sample, supports};
 
-fn inspect(session: &mut Session, before: Binding) -> Result<Binding, Refused> {
+fn inspect(session: &mut Session, before: Binding, candidate: Record) -> Result<Binding, Refused> {
     let job = session.begin(Some(before))?;
     let (operation, after) = match job.mode() {
-        Mode::Compare => ("combined-compare", restarted(before)),
-        Mode::Refresh => ("combined-overview", before),
+        Mode::Compare => (COMBINED_COMPARE, restarted(before)),
+        Mode::Refresh => (COMBINED_OVERVIEW, before),
     };
-    if !supports("esp32s3", "canokey-combined-lab", operation) {
+    if !COMBINED_LAB.allows(&[candidate], operation) {
         session.invalidate();
         return Err(Refused);
     }
@@ -33,11 +34,14 @@ fn main() -> Result<(), Refused> {
     println!("Public signature matched the original and rejected the edit.");
 
     let mut session = Session::default();
-    assert!(!supports("esp32s3", "canokey-core", "combined-compare"));
+    let combined = COMBINED_LAB.record();
     session.select(Some(ORIGINAL))?;
-    let verified = inspect(&mut session, ORIGINAL)?;
+    assert!(inspect(&mut session, ORIGINAL, OATH_LAB.record()).is_err());
+    assert!(inspect(&mut session, ORIGINAL, combined).is_err());
+    session.select(Some(ORIGINAL))?;
+    let verified = inspect(&mut session, ORIGINAL, combined)?;
     assert!(verified == restarted(ORIGINAL));
-    assert!(inspect(&mut session, verified)? == verified);
+    assert!(inspect(&mut session, verified, combined)? == verified);
     println!("Simulation passed selection, comparison and refresh.");
 
     let replacement = Binding {

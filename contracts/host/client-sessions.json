@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "ambiguous-selection",
+      "events": ["ambiguous", "compare", "select", "compare", "refresh"],
+      "outcomes": ["refused", "refused", "selected", "verified", "verified"]
+    },
+    {
+      "id": "image-mismatch",
+      "events": ["select", "wrong-image", "compare", "select", "compare", "wrong-image", "refresh"],
+      "outcomes": ["selected", "refused", "refused", "selected", "verified", "refused", "refused"]
+    },
+    {
+      "id": "different-reviewed-profile",
+      "events": ["select", "compare", "swap-profile", "refresh", "select", "compare"],
+      "outcomes": ["selected", "verified", "refused", "refused", "selected", "verified"]
+    },
+    {
+      "id": "interface-disappeared",
+      "events": ["select", "compare", "missing-interface", "refresh", "select", "compare", "refresh"],
+      "outcomes": ["selected", "verified", "refused", "refused", "selected", "verified", "verified"]
+    },
+    {
+      "id": "unsupported-operation",
+      "events": ["select", "compare", "unsupported", "refresh", "select", "compare"],
+      "outcomes": ["selected", "verified", "refused", "refused", "selected", "verified"]
+    }
+  ]
+}

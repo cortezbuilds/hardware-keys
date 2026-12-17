@@ -82,6 +82,40 @@ fn shared_sessions() {
 }
 
 #[test]
+fn profile_faults_refuse_before_pending_and_require_reselection() {
+    for fault in [
+        "ambiguous",
+        "wrong-image",
+        "swap-profile",
+        "missing-interface",
+        "unsupported",
+    ] {
+        let mut child = spawn(&[]);
+        for (id, verb, status) in [
+            (1, fault, "refused"),
+            (2, "compare", "refused"),
+            (3, "select", "selected"),
+            (4, fault, "refused"),
+            (5, "compare", "refused"),
+            (6, "select", "selected"),
+            (7, "compare", "pending"),
+            (7, "complete", "verified"),
+            (8, fault, "refused"),
+            (9, "refresh", "refused"),
+            (10, "compare", "refused"),
+            (11, "select", "selected"),
+            (12, "compare", "pending"),
+            (12, "complete", "verified"),
+            (13, "refresh", "pending"),
+            (13, "complete", "verified"),
+        ] {
+            assert_eq!(exchange(&mut child, id, verb), status, "{fault} step {id}");
+        }
+        exited(child, 0, "");
+    }
+}
+
+#[test]
 fn interactive_continuations_consume_the_inspection() {
     let mut child = spawn(&[]);
     for (id, verb, status) in [
@@ -154,6 +188,8 @@ fn strict_framing_and_sequence() {
         b"v1 2 select\n",
         b"v1 2147483648 select\n",
         b"v1 1 unknown\nv1 1 select\n",
+        b"v1 1 unsupported extra\n",
+        b"v1 1 wrong-image\0\n",
         b"v1 1 complete\n",
         b"v1 1 abort\n",
         &[b'x'; 64],
@@ -174,6 +210,7 @@ fn pending_requires_one_matching_continuation() {
         "v1 2 complete",
         "v1 2 cancel\n",
         "v1 2 remove\n",
+        "v1 2 swap-profile\n",
         "v1 3 abort\n",
         "v1 1 complete\n",
         "v1 2 compare\n",
