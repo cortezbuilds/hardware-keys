@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
 
+use host_core::profiles::{COMBINED_COMPARE, COMBINED_LAB, COMBINED_OVERVIEW, OATH_LAB, Record};
 use host_core::session::{Binding, Inspection, Mode, Refused, Session, Summary, WorkerResult};
-use host_core::supports;
 use std::io::{self, BufRead, ErrorKind, Read, Write};
 use std::process::ExitCode;
 
@@ -23,6 +23,14 @@ struct Worker {
 }
 
 impl Worker {
+    fn select(&mut self, candidates: &[Record]) -> Result<(), Refused> {
+        if !COMBINED_LAB.allows(candidates, COMBINED_COMPARE) {
+            return Err(Refused);
+        }
+        self.current = Some(ORIGINAL);
+        self.session.select(self.current)
+    }
+
     fn begin(&mut self, verb: &str) -> Result<Inspection, Refused> {
         match verb {
             "remove" => self.current = None,
@@ -34,18 +42,31 @@ impl Worker {
             }
             _ => {}
         }
-        let job = self.session.begin(self.current)?;
-        let operation = match job.mode() {
-            Mode::Compare => "combined-compare",
-            Mode::Refresh => "combined-overview",
+        let mode = self.session.ready_mode().ok_or(Refused)?;
+        let operation = match (verb, mode) {
+            ("compare", Mode::Refresh) | ("refresh", Mode::Compare) => return Err(Refused),
+            ("unsupported", _) => "flash",
+            (_, Mode::Compare) => COMBINED_COMPARE,
+            (_, Mode::Refresh) => COMBINED_OVERVIEW,
         };
-        if !supports("esp32s3", "canokey-combined-lab", operation)
-            || (verb == "compare" && job.mode() != Mode::Compare)
-            || (verb == "refresh" && job.mode() != Mode::Refresh)
-        {
+        let combined = COMBINED_LAB.record();
+        let candidate = match verb {
+            "wrong-image" => Record {
+                application_sha256: OATH_LAB.record().application_sha256,
+                ..combined
+            },
+            "swap-profile" => OATH_LAB.record(),
+            "missing-interface" => Record {
+                // Only UART and CCID remain after HID disappears.
+                transport: OATH_LAB.record().transport,
+                ..combined
+            },
+            _ => combined,
+        };
+        if !COMBINED_LAB.allows(&[candidate], operation) {
             return Err(Refused);
         }
-        Ok(job)
+        self.session.begin(self.current)
     }
 
     fn finish(&mut self, job: Inspection, verb: &str) -> Result<(), Refused> {
@@ -111,11 +132,12 @@ fn run(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
     let mut id = 1;
     while let Some(verb) = request(&mut input, id)? {
         let result = match verb.as_str() {
-            "select" => {
-                worker.current = Some(ORIGINAL);
-                worker.session.select(worker.current).map(|_| "selected")
-            }
-            "compare" | "refresh" => match worker.begin(&verb) {
+            "select" => worker.select(&[COMBINED_LAB.record()]).map(|_| "selected"),
+            "ambiguous" => worker
+                .select(&[COMBINED_LAB.record(); 2])
+                .map(|_| "selected"),
+            "compare" | "refresh" | "wrong-image" | "swap-profile" | "missing-interface"
+            | "unsupported" => match worker.begin(&verb) {
                 Ok(job) => {
                     reply(&mut output, id, "pending")?;
                     let next = request(&mut input, id)?.ok_or(ErrorKind::UnexpectedEof)?;

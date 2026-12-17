@@ -46,12 +46,22 @@ is 64 bytes including LF. The final request number is 2,147,483,647.
 | `complete` following `pending` | `verified` or `refused` |
 | `abort` following `pending` | `refused` |
 | `cancel`, `remove`, `replace`, `invalid-image`, `stale`, `changed-peer` | `refused` and selection retired |
+| `ambiguous`, `wrong-image`, `swap-profile`, `missing-interface`, `unsupported` | `refused` before an inspection can proceed |
 
 Exactly one continuation reuses the pending request number. Rust consumes
 the inspection token. The window gives the user 1.5 seconds to cancel by
 delaying completion on a Qt timer. If completion has already left the client,
 it suppresses the late result and requests invalidation. The first peer
 reference survives cancellation and reselection for the worker lifetime.
+
+The [profile catalog](src/profiles.rs) is compiled into the worker.
+[Fault scenarios](../../contracts/host/client-sessions.json) change a
+synthetic observation or requested operation inside the worker. Clients
+send only fixed verbs. They cannot supply a profile, path or digest.
+The [client tests](test_client_traces.py) exercise all 15 traces and
+93 steps through the command line and desktop window. The five additional
+scenarios cover ambiguity, wrong application, profile substitution,
+missing interface and an unsupported action.
 
 Each reply has a two-second deadline. Bad framing or sequence, unexpected
 output, stderr, child exit and timeout close the session. A refusal permits

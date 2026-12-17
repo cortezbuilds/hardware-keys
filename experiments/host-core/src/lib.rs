@@ -3,22 +3,8 @@
 
 use ed25519_dalek::{Signature, VerifyingKey};
 
-/// Capability lookup only. The experiment has no hardware adapters.
-pub fn supports(board: &str, firmware: &str, operation: &str) -> bool {
-    board == "esp32s3"
-        && matches!(
-            (firmware, operation),
-            (
-                "pico-openpgp",
-                "openpgp" | "piv" | "touch" | "firmware-compare"
-            ) | ("pico-fido", "fido2")
-                | ("canokey-oath-lab", "oath-fixtures")
-                | (
-                    "canokey-combined-lab",
-                    "combined-compare" | "combined-overview"
-                )
-        )
-}
+pub mod profiles;
+pub use profiles::supports;
 
 // Public example from hardware_keys/verification.py. Only for this demonstration.
 const PUBLIC_KEY: [u8; 32] = [

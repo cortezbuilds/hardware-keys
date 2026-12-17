@@ -28,6 +28,27 @@ Rust runs only the three groups shared with Python (36 cases).
 | `stale` | Invalidate the selection before the worker returns its reply. |
 | `changed-peer` | Return a different, well-formed peer digest. |
 
+[Client scenarios](client-sessions.json) add five version 1 traces for the
+Rust worker and its Qt client. Keep these separate from the Python lab
+session, which has no versioned Rust profile input. Use the same event
+and outcome arrays. A mismatch retires the selection without returning
+`pending`. A later request cannot revive the old session.
+
+| Event | Fault in the simulated combined profile |
+| --- | --- |
+| `ambiguous` | Selection has no unique target. |
+| `wrong-image` | The application digest differs on the selected board. |
+| `swap-profile` | A different reviewed profile replaces the selected one. |
+| `missing-interface` | A required interface is absent. |
+| `unsupported` | The requested action is outside the profile. |
+
+The [client tests](../../experiments/host-core/test_client_traces.py)
+feed both sets of traces to the command-line worker and Qt. On a fault,
+the window sends the corresponding event in place of its next request.
+The test leaves worker replies and the normal UI state transitions intact.
+It also dispatches deliberately out-of-order requests behind disabled
+controls. See [the reproduction steps](../../experiments/host-core/session-demo.md#checks-and-measurements).
+
 Only Python consumes `writes`. Each case requests one touch change on a
 synthetic card. The `fault` input selects normal operation (`none`), rejected
 authentication (`auth-refused`), a timeout after applying the change

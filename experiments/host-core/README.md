@@ -59,8 +59,10 @@ also checks that a reply belongs to the current job. Stale or foreign
 replies retire the selection, including any newer pending inspection.
 
 This is a single-threaded model. Numeric identities stand in for OS handles.
-The capability lookup covers a family and firmware name. It cannot attest
-to a board or prove which image is running. The model tests decisions after
+The catalog lookup covers a family and firmware name. The simulated
+worker also checks [versioned profile records](../../device_profiles/README.md#versioned-simulation-records)
+against its own expected target. Neither check can attest to a board or
+prove which image is running. The model tests decisions after
 a simulated failure, without exercising actual transports, timing or the
 Python worker's process isolation. No secret entered the Rust path.
 
