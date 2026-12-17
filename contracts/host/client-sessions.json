@@ -7,6 +7,21 @@
       "outcomes": ["refused", "refused", "selected", "verified", "verified"]
     },
     {
+      "id": "pcb-model-mismatch",
+      "events": ["select", "wrong-board", "compare", "select", "compare", "wrong-board", "refresh", "compare", "select", "compare", "refresh"],
+      "outcomes": ["selected", "refused", "refused", "selected", "verified", "refused", "refused", "refused", "selected", "verified", "verified"]
+    },
+    {
+      "id": "pcb-revision-mismatch",
+      "events": ["select", "wrong-revision", "compare", "select", "compare", "wrong-revision", "refresh", "compare", "select", "compare", "refresh"],
+      "outcomes": ["selected", "refused", "refused", "selected", "verified", "refused", "refused", "refused", "selected", "verified", "verified"]
+    },
+    {
+      "id": "same-memory-different-module",
+      "events": ["select", "wrong-module", "compare", "select", "compare", "wrong-module", "refresh", "compare", "select", "compare", "refresh"],
+      "outcomes": ["selected", "refused", "refused", "selected", "verified", "refused", "refused", "refused", "selected", "verified", "verified"]
+    },
+    {
       "id": "image-mismatch",
       "events": ["select", "wrong-image", "compare", "select", "compare", "wrong-image", "refresh"],
       "outcomes": ["selected", "refused", "refused", "selected", "verified", "refused", "refused"]

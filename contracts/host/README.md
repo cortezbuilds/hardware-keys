@@ -28,7 +28,7 @@ Rust runs only the three groups shared with Python (36 cases).
 | `stale` | Invalidate the selection before the worker returns its reply. |
 | `changed-peer` | Return a different, well-formed peer digest. |
 
-[Client scenarios](client-sessions.json) add five version 1 traces for the
+[Client scenarios](client-sessions.json) add eight version 1 traces for the
 Rust worker and its Qt client. Keep these separate from the Python lab
 session, which has no versioned Rust profile input. Use the same event
 and outcome arrays. A mismatch retires the selection without returning
@@ -37,6 +37,9 @@ and outcome arrays. A mismatch retires the selection without returning
 | Event | Fault in the simulated combined profile |
 | --- | --- |
 | `ambiguous` | Selection has no unique target. |
+| `wrong-board` | Only the PCB model differs. |
+| `wrong-revision` | Only the printed PCB revision differs. |
+| `wrong-module` | Only the module model differs. The memory marking still matches. |
 | `wrong-image` | The application digest differs on the selected board. |
 | `swap-profile` | A different reviewed profile replaces the selected one. |
 | `missing-interface` | A required interface is absent. |

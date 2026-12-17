@@ -49,20 +49,17 @@ impl Worker {
             (_, Mode::Compare) => COMBINED_COMPARE,
             (_, Mode::Refresh) => COMBINED_OVERVIEW,
         };
-        let combined = COMBINED_LAB.record();
-        let candidate = match verb {
-            "wrong-image" => Record {
-                application_sha256: OATH_LAB.record().application_sha256,
-                ..combined
-            },
-            "swap-profile" => OATH_LAB.record(),
-            "missing-interface" => Record {
-                // Only UART and CCID remain after HID disappears.
-                transport: OATH_LAB.record().transport,
-                ..combined
-            },
-            _ => combined,
-        };
+        let mut candidate = COMBINED_LAB.record();
+        match verb {
+            "wrong-board" => candidate.board.pcb_model = Some("HW679"),
+            "wrong-revision" => candidate.board.pcb_revision = Some("V0.0.1"),
+            "wrong-module" => candidate.board.module_model = Some("ESP32-S3-WROOM-1"),
+            "wrong-image" => candidate.application_sha256 = OATH_LAB.record().application_sha256,
+            "swap-profile" => candidate = OATH_LAB.record(),
+            // Only UART and CCID remain after HID disappears.
+            "missing-interface" => candidate.transport = OATH_LAB.record().transport,
+            _ => {}
+        }
         if !COMBINED_LAB.allows(&[candidate], operation) {
             return Err(Refused);
         }
@@ -136,18 +133,20 @@ fn run(mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
             "ambiguous" => worker
                 .select(&[COMBINED_LAB.record(); 2])
                 .map(|_| "selected"),
-            "compare" | "refresh" | "wrong-image" | "swap-profile" | "missing-interface"
-            | "unsupported" => match worker.begin(&verb) {
-                Ok(job) => {
-                    reply(&mut output, id, "pending")?;
-                    let next = request(&mut input, id)?.ok_or(ErrorKind::UnexpectedEof)?;
-                    if !matches!(next.as_str(), "complete" | "abort") {
-                        return Err(ErrorKind::InvalidData.into());
+            "compare" | "refresh" | "wrong-board" | "wrong-revision" | "wrong-module"
+            | "wrong-image" | "swap-profile" | "missing-interface" | "unsupported" => {
+                match worker.begin(&verb) {
+                    Ok(job) => {
+                        reply(&mut output, id, "pending")?;
+                        let next = request(&mut input, id)?.ok_or(ErrorKind::UnexpectedEof)?;
+                        if !matches!(next.as_str(), "complete" | "abort") {
+                            return Err(ErrorKind::InvalidData.into());
+                        }
+                        worker.finish(job, &next).map(|_| "verified")
                     }
-                    worker.finish(job, &next).map(|_| "verified")
+                    Err(e) => Err(e),
                 }
-                Err(e) => Err(e),
-            },
+            }
             "cancel" | "remove" | "replace" | "invalid-image" | "stale" | "changed-peer" => worker
                 .begin(&verb)
                 .and_then(|job| worker.finish(job, &verb))

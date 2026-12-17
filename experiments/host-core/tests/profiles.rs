@@ -7,9 +7,12 @@ use host_core::profiles::{CATALOG, COMBINED_LAB, Evidence, OATH_LAB, PICO_FIDO, 
 fn only_the_selected_profile_grants_its_own_operations() {
     for selected in CATALOG {
         let expected = selected.record();
-        assert_eq!(expected.version, 1);
+        assert_eq!(expected.version, 2);
         assert_eq!(expected.board.family, "esp32s3");
-        assert_eq!(expected.board.revision, "synthetic-v1");
+        assert_eq!(expected.board.pcb_model, Some("HW678"));
+        assert_eq!(expected.board.pcb_revision, Some("V0.0.0"));
+        assert_eq!(expected.board.module_model, Some("XH-S3E"));
+        assert_eq!(expected.board.module_variant, Some("N16R8"));
         assert_eq!(expected.board.silicon, "ESP32-S3 v0.2");
         assert_eq!(expected.board.flash_mib, 16);
         if expected.firmware == "canokey-core" {
@@ -35,12 +38,41 @@ fn only_the_selected_profile_grants_its_own_operations() {
 }
 
 #[test]
+fn same_silicon_and_flash_cannot_substitute_for_exact_markings() {
+    let changes: &[fn(&mut Record)] = &[
+        |r| r.version = 1,
+        |r| r.version = u8::MAX,
+        |r| r.board.pcb_model = None,
+        |r| r.board.pcb_model = Some("hw678"),
+        |r| r.board.pcb_revision = None,
+        |r| r.board.pcb_revision = Some("0.0.0"),
+        |r| r.board.pcb_revision = Some("synthetic-v1"),
+        |r| r.board.module_model = None,
+        |r| r.board.module_model = Some("ESP32-S3-WROOM-1"),
+        |r| r.board.module_model = Some("XH-S3E "),
+        |r| r.board.module_variant = None,
+        |r| r.board.module_variant = Some("N16R4"),
+    ];
+    for selected in CATALOG {
+        let original = selected.record();
+        for (index, change) in changes.iter().enumerate() {
+            let mut candidate = original;
+            change(&mut candidate);
+            for operation in original.operations {
+                assert!(
+                    !selected.allows(&[candidate], operation),
+                    "change {index}: {operation}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn combined_requires_one_unchanged_record() {
     let original = COMBINED_LAB.record();
     let changes: &[fn(&mut Record)] = &[
-        |r| r.version = 2,
         |r| r.board.family = "rp2350",
-        |r| r.board.revision = "synthetic-v2",
         |r| r.board.silicon = "unknown",
         |r| r.board.flash_mib = 4,
         |r| r.firmware = "canokey-combined",

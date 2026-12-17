@@ -4,14 +4,21 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Board {
     pub family: &'static str,
-    pub revision: &'static str,
+    // Non-unique printed markings. A candidate may lack any of them.
+    pub pcb_model: Option<&'static str>,
+    pub pcb_revision: Option<&'static str>,
+    pub module_model: Option<&'static str>,
+    pub module_variant: Option<&'static str>,
     pub silicon: &'static str,
     pub flash_mib: u8,
 }
 
 const LAB_BOARD: Board = Board {
     family: "esp32s3",
-    revision: "synthetic-v1",
+    pcb_model: Some("HW678"),
+    pcb_revision: Some("V0.0.0"),
+    module_model: Some("XH-S3E"),
+    module_variant: Some("N16R8"),
     silicon: "ESP32-S3 v0.2",
     flash_mib: 16,
 };
@@ -21,6 +28,8 @@ pub enum Evidence {
     Simulation,
     BuildOnly,
 }
+
+const RECORD_VERSION: u8 = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Record {
@@ -52,7 +61,7 @@ impl Profile {
 
 // Reference application pins from device_profiles/adapters/pico.py and docs/recovery-fido.md.
 pub const PICO_OPENPGP: Profile = Profile(Record {
-    version: 1,
+    version: RECORD_VERSION,
     board: LAB_BOARD,
     firmware: "pico-openpgp",
     application_sha256: Some("13d12b4ac7e033859f34149a58465db0a7cba910654035eff86372eed978becc"),
@@ -63,7 +72,7 @@ pub const PICO_OPENPGP: Profile = Profile(Record {
 });
 
 pub const PICO_FIDO: Profile = Profile(Record {
-    version: 1,
+    version: RECORD_VERSION,
     board: LAB_BOARD,
     firmware: "pico-fido",
     application_sha256: Some("919e2790fe5d9d1d4f90a5ca10df34e20effafedb47a95835841225128f96d70"),
@@ -75,7 +84,7 @@ pub const PICO_FIDO: Profile = Profile(Record {
 
 // The Phase A build probe has no host application or interfaces.
 pub const CANOKEY_CORE: Profile = Profile(Record {
-    version: 1,
+    version: RECORD_VERSION,
     board: LAB_BOARD,
     firmware: "canokey-core",
     application_sha256: None,
@@ -87,7 +96,7 @@ pub const CANOKEY_CORE: Profile = Profile(Record {
 
 // firmware/oath/expected.json, ck_oath_lab.bin
 pub const OATH_LAB: Profile = Profile(Record {
-    version: 1,
+    version: RECORD_VERSION,
     board: LAB_BOARD,
     firmware: "canokey-oath-lab",
     application_sha256: Some("e946a2878411d24a3b88f17349ce8697b83996528fbe163793cb5bcbe65d7d8c"),
@@ -102,7 +111,7 @@ pub const COMBINED_OVERVIEW: &str = "combined-overview";
 
 // firmware/bringup/expected.json, ck_platform.bin
 pub const COMBINED_LAB: Profile = Profile(Record {
-    version: 1,
+    version: RECORD_VERSION,
     board: LAB_BOARD,
     firmware: "canokey-combined-lab",
     application_sha256: Some("ecc6980bebbeb8fbe2a91038866d117257dfa4e4bd40daebe6fd34276fdeefc7"),

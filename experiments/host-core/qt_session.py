@@ -11,7 +11,8 @@ from PySide6.QtCore import (
 _VERBS = {
     "select", "compare", "refresh", "cancel", "remove", "replace",
     "invalid-image", "stale", "changed-peer",
-    "ambiguous", "wrong-image", "swap-profile", "missing-interface", "unsupported",
+    "ambiguous", "wrong-board", "wrong-revision", "wrong-module", "wrong-image",
+    "swap-profile", "missing-interface", "unsupported",
 }
 _MAX_ID = 2_147_483_647
 
